@@ -1001,6 +1001,25 @@ struct KettleArt: View {
     }
 }
 
+struct IRRemoteArt: View {
+    let on: Bool, tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.3 : 0, width: 176, height: 72).position(x: 100, y: 95)
+            RoundedRectangle(cornerRadius: 5).fill(aluminum).frame(width: 110, height: 8).position(x: 100, y: 108)
+            RoundedRectangle(cornerRadius: 20, style: .continuous).appliance(tint, on ? 1 : 0)
+                .frame(width: 158, height: 57).position(x: 100, y: 79)
+            RoundedRectangle(cornerRadius: 17, style: .continuous).fill(shellFill)
+                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.7), lineWidth: 1))
+                .frame(width: 150, height: 30).position(x: 100, y: 65)
+            Capsule().fill(darkGlass).frame(width: 109, height: 16).position(x: 91, y: 90)
+            Capsule().fill(tint.opacity(on ? 0.18 : 0)).frame(width: 103, height: 10).position(x: 91, y: 90)
+            Circle().fill(on ? tint : Color(white: 0.22)).frame(width: 4, height: 4).position(x: 157, y: 90)
+        }.frame(width: 200, height: 136).animation(reduceMotion ? nil : Motion.smooth, value: on)
+    }
+}
+
 struct ScaleArt: View {
     let on: Bool, tint: Color
     var reading: String? = nil

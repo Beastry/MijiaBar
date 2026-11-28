@@ -9,14 +9,70 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 42)
+        #expect(ArtGallery.rows.count == 43)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
+    }
+
+    @Test func irRemoteDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d45" })
+        let state = try #require(model.states[device.did])
+        #expect(device.isOnline && device.category == .irRemote && device.category.rawValue == "ir-remote")
+        #expect(device.model == "chuangmi.remote.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.icon == "av.remote" && zhCategory(device.category) == L("万能遥控器", "IR remote"))
+        #expect(device.category.color == Color(red: 0.52, green: 0.38, blue: 0.66))
+        #expect(DeviceCategory.allCases.filter { $0 != .irRemote }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .irRemote) == .badge && HouseChipStyle.tint(.irRemote) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:remote-control:0" && model.powerInfo(device) == nil)
+        let context = DC(device: device, state: state)
+        #expect(context.p("on") == nil && context.num(context.p("battery-level")) == 88)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> IRRemoteArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = IRRemoteDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            #expect(detail.battery == L("电量", "Battery") + " 88%")
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: IRRemoteDetail.self) && !contains(routed, type: DeviceCardView.self))
+            #expect(contains(detail.body, type: IRRemoteArt.self))
+            #expect(!contains(detail.body, type: GenericArt.self) && !contains(detail.body, type: TVArt.self))
+            #expect(!contains(detail.body, type: SpeakerArt.self) && !contains(detail.body, type: CameraArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> IRRemoteArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+            let empty = IRRemoteDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+            #expect(empty.on == online && empty.battery == nil && empty.title == detail.title)
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: IRRemoteArt.self) && !contains(idle, type: GenericArt.self))
+    }
+
+    @Test func irRemoteRespectsExposedPowerState() {
+        var device = Device(did: "demo", name: "Demo", model: "vendor.ir.demo", isOnline: true)
+        let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "remote-control", "properties": [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read"]]
+        ]]]])
+        for online in [true, false] {
+            device.isOnline = online
+            for powered in [true, false] {
+                let detail = IRRemoteDetail(dc: DC(device: device, state: DeviceState(values: ["2.1": .bool(powered)], spec: spec, legacy: false, source: "cloud")))
+                #expect(detail.on == (online && powered) && detail.battery == nil)
+                #expect(detail.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            }
+        }
     }
 
     @Test func scaleDemoRoutingAndProps() throws {

@@ -41,6 +41,7 @@ struct TypeDetailView: View {
         case .waterDispenser: WaterDispenserDetail(dc: dc)
         case .airMonitor: AirMonitorDetail(dc: dc)
         case .scale: ScaleDetail(dc: dc)
+        case .irRemote: IRRemoteDetail(dc: dc)
         case .heater: HeaterDetail(dc: dc)
         case .dehumidifier: DehumidifierDetail(dc: dc)
         case .sensor: SensorDetail(dc: dc)
@@ -120,6 +121,7 @@ struct DeviceStatusCard: View {
     case .waterDispenser: WaterDispenserArt(on: false, tint: tint)
     case .airMonitor: AirMonitorArt(on: false, tint: tint)
     case .scale: ScaleArt(on: false, tint: tint)
+    case .irRemote: IRRemoteArt(on: false, tint: tint)
     case .heater: HeaterArt(on: false, level: 0.3, tint: tint)
     case .dehumidifier: DehumidifierArt(on: false, level: 0.3, tint: tint)
     case .humidifier: HumidifierArt(on: false, tint: tint)
@@ -651,6 +653,22 @@ struct KettleDetail: View {
             if let target = dc.p("target-temperature"), target.writable, target.range != nil {
                 PropSlider(dc: dc, prop: target, colors: [tint.opacity(0.3), tint], enabled: d.isOnline)
             }
+        }
+    }
+}
+
+struct IRRemoteDetail: View {
+    let dc: DC
+    var on: Bool { dc.device.isOnline && (dc.bool(dc.p("on", in: "remote-control")) ?? true) }
+    var title: String { dc.device.isOnline ? L("在线", "Online") : L("离线", "Offline") }
+    var battery: String? { dc.num(dc.p("battery-level")).map { L("电量", "Battery") + " " + fmt1($0) + "%" } }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("万能遥控器", "IR remote")) {
+            IRRemoteArt(on: on, tint: tint)
+        } content: {
+            BigValue(value: title, unit: "", caption: L("状态", "Status"), dim: !on)
+            ReadoutRow(items: [("battery.75percent", battery)], tint: tint)
         }
     }
 }

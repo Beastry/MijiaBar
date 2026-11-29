@@ -323,7 +323,7 @@ func houseSync(_ arg: String?) throws -> [String: Any] {
 /// house.json 的 JSON Schema（draft 2020-12），和 docs/HOUSE.md 一致
 nonisolated(unsafe) let houseSchema: [String: Any] = [
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/neardws/MijiaBar/blob/main/docs/HOUSE.md",
+    "$id": "https://github.com/Beastry/MijiaBar/blob/main/docs/HOUSE.md",
     "title": "MijiaBar house.json", "type": "object",
     "properties": [
         "schema": ["type": "integer", "const": 1],

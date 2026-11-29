@@ -584,7 +584,7 @@ enum Snapshot {
             render(GlanceSettingsSection().padding(12).frame(maxHeight: .infinity, alignment: .top).background(Theme.bg).environmentObject(m), f("glance-settings"), size: CGSize(width: 360, height: 300))
             render(MenuLabel(model: m).padding(.horizontal, 10).frame(height: 24).background(.bar).font(.system(size: 13)), f("glance-menubar"), size: CGSize(width: 200, height: 24))
             GlanceStore.shared.items = []
-            m.session = nil; m.qrImage = qr("https://github.com/neardws/MijiaBar"); m.loginStatus = L("打开米家 App 扫一扫，并在手机上确认登录", "Scan with the Mi Home app")
+            m.session = nil; m.qrImage = qr("https://github.com/Beastry/MijiaBar"); m.loginStatus = L("打开米家 App 扫一扫，并在手机上确认登录", "Scan with the Mi Home app")
             render(root, f("login"))
         }
         if liveQR {

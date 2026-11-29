@@ -1001,6 +1001,38 @@ struct KettleArt: View {
     }
 }
 
+struct OvenArt: View {
+    let on: Bool, tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.35 : 0, width: 185, height: 90).position(x: 100, y: 88)
+            ForEach([43.0, 157.0], id: \.self) { horizontal in
+                RoundedRectangle(cornerRadius: 3).fill(aluminum).frame(width: 19, height: 9).position(x: horizontal, y: 119)
+            }
+            RoundedRectangle(cornerRadius: 10).appliance(tint, on ? 1 : 0).frame(width: 174, height: 100).position(x: 100, y: 69)
+            RoundedRectangle(cornerRadius: 8).fill(shellFill).frame(width: 166, height: 10).position(x: 100, y: 25)
+            RoundedRectangle(cornerRadius: 7).fill(darkGlass).frame(width: 124, height: 82).position(x: 82, y: 72)
+            RoundedRectangle(cornerRadius: 5).fill(darkGlass).frame(width: 105, height: 52).position(x: 82, y: 79)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 5).fill(RadialGradient(colors: [tint.opacity(0.95), tint.opacity(0.2)], center: .bottomTrailing, startRadius: 0, endRadius: 95))
+                        .frame(width: 105, height: 52).opacity(on ? 1 : 0)
+                }
+            ForEach(0..<2) { index in
+                RoundedRectangle(cornerRadius: 1).fill(aluminum.opacity(on ? 0.65 : 0.18)).frame(width: 95, height: 2).position(x: 82, y: CGFloat(78 + index * 15))
+            }
+            Capsule().fill(aluminum).frame(width: 103, height: 7).position(x: 82, y: 43)
+            RoundedRectangle(cornerRadius: 4).fill(darkGlass).frame(width: 24, height: 12).position(x: 162, y: 43)
+            Capsule().fill(tint).frame(width: 14, height: 3).opacity(on ? 1 : 0).position(x: 162, y: 43)
+            ForEach(0..<2) { index in
+                Circle().fill(aluminum).overlay(Circle().stroke(Theme.stroke))
+                    .overlay(Capsule().fill(Color(white: 0.3)).frame(width: 2, height: 7).offset(y: -3))
+                    .frame(width: 19, height: 19).position(x: 162, y: CGFloat(69 + index * 28))
+            }
+        }.frame(width: 200, height: 136).animation(reduceMotion ? nil : Motion.smooth, value: on)
+    }
+}
+
 struct IRRemoteArt: View {
     let on: Bool, tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

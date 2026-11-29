@@ -42,6 +42,7 @@ struct TypeDetailView: View {
         case .airMonitor: AirMonitorDetail(dc: dc)
         case .scale: ScaleDetail(dc: dc)
         case .irRemote: IRRemoteDetail(dc: dc)
+        case .oven: OvenDetail(dc: dc)
         case .heater: HeaterDetail(dc: dc)
         case .dehumidifier: DehumidifierDetail(dc: dc)
         case .sensor: SensorDetail(dc: dc)
@@ -122,6 +123,7 @@ struct DeviceStatusCard: View {
     case .airMonitor: AirMonitorArt(on: false, tint: tint)
     case .scale: ScaleArt(on: false, tint: tint)
     case .irRemote: IRRemoteArt(on: false, tint: tint)
+    case .oven: OvenArt(on: false, tint: tint)
     case .heater: HeaterArt(on: false, level: 0.3, tint: tint)
     case .dehumidifier: DehumidifierArt(on: false, level: 0.3, tint: tint)
     case .humidifier: HumidifierArt(on: false, tint: tint)
@@ -652,6 +654,64 @@ struct KettleDetail: View {
             }
             if let target = dc.p("target-temperature"), target.writable, target.range != nil {
                 PropSlider(dc: dc, prop: target, colors: [tint.opacity(0.3), tint], enabled: d.isOnline)
+            }
+        }
+    }
+}
+
+struct OvenDetail: View {
+    @EnvironmentObject var model: AppModel
+    let dc: DC
+    var power: SpecProperty? { dc.p("on", in: "oven") ?? dc.p("on") }
+    var writablePower: SpecProperty? { power.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var temperature: SpecProperty? { dc.p("temperature") }
+    var target: SpecProperty? { dc.p("target-temperature") }
+    var mode: SpecProperty? { dc.p("mode") }
+    var status: SpecProperty? { dc.p("status") }
+    var remaining: SpecProperty? { dc.p("left-time") ?? dc.p("remaining-time") }
+    var reading: SpecProperty? { [temperature, target].compactMap { $0 }.first { dc.num($0) != nil } }
+    var activity: [String] {
+        [status, mode].compactMap { prop -> String? in
+            guard let prop, let value = dc.v(prop) else { return nil }
+            return prop.options?.first { Double($0.value) == value.doubleValue }?.description.lowercased() ?? value.description.lowercased()
+        }
+    }
+    var preheating: Bool { activity.contains { ["preheat", "preheating", "pre-heating", "pre heating", "预热", "预热中", "預熱", "預熱中"].contains($0) } }
+    var on: Bool {
+        let idle = activity.contains { ["idle", "off", "standby", "待机", "待機"].contains($0) }
+        return dc.device.isOnline && !idle && (dc.bool(power) ?? (preheating || activity.contains { ["cooking", "baking", "heating", "working", "running"].contains($0) }))
+    }
+    var title: String {
+        if !dc.device.isOnline { return L("离线", "Offline") }
+        if dc.bool(power) == false { return L("已关闭", "Off") }
+        if preheating { return L("预热中", "Preheating") }
+        if let powered = dc.bool(power) { return powered ? L("已开启", "On") : L("已关闭", "Off") }
+        return L("在线", "Online")
+    }
+    var readingCaption: String { reading?.name == "target-temperature" ? L("目标温度", "Target temperature") : reading != nil ? L("温度", "Temperature") : L("模式", "Mode") }
+    var readouts: [(String, String?)] {
+        [("slider.horizontal.3", dc.text(mode).map { L("模式", "Mode") + " " + $0 }),
+         ("clock", remaining.flatMap { prop in dc.text(prop).map { L("剩余时间", "Remaining") + " " + $0 + unitText(prop) } }),
+         ("thermometer.medium", dc.num(target).map { L("目标温度", "Target temperature") + " " + fmt1($0) + "°C" }),
+         ("info.circle", dc.text(status))]
+    }
+    var settings: [SpecProperty] { [mode].compactMap { $0 }.filter { $0.writable && ($0.format == "bool" || !($0.options ?? []).isEmpty) } }
+    var sliders: [SpecProperty] { [target, temperature].compactMap { $0 }.filter { $0.writable && $0.range != nil && $0.options?.isEmpty != false } }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("烤箱", "Oven"),
+                  powerOn: writablePower.flatMap { dc.bool($0) }, onPower: writablePower.map { prop in { model.write(device, prop.key, .bool(!(dc.bool(prop) ?? false))) } }) {
+            OvenArt(on: on, tint: tint)
+        } content: {
+            BigValue(value: reading.flatMap { dc.num($0).map { fmt1($0) } } ?? dc.text(mode), unit: reading == nil ? "" : "°C", caption: readingCaption, dim: !on)
+            ReadoutRow(items: readouts, tint: tint)
+            HStack(spacing: 8) {
+                ForEach(settings, id: \.key) { prop in
+                    PropTile(dc: dc, prop: prop, title: dc.label(prop), icon: "slider.horizontal.3", tint: tint)
+                }
+            }
+            ForEach(sliders, id: \.key) { prop in
+                PropSlider(dc: dc, prop: prop, colors: [tint.opacity(0.3), tint], enabled: device.isOnline)
             }
         }
     }

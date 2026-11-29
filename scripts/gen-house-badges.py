@@ -14,6 +14,19 @@ PAL = {
     "G": (108, 192, 112), "c": (127, 224, 224), "n": (138, 90, 59), "v": (133, 97, 168),
 }
 SPRITES = {
+    "oven": """
+............
+............
+.kkkkkkkkkk.
+.kwwwwwwwwk.
+.kddddddwgk.
+.kwsssswwdk.
+.kdoododwgk.
+.kdssssdwgk.
+.kddddddwwk.
+.kssssssssk.
+..kk....kk..
+............""",
     "ir-remote": """
 ............
 ............

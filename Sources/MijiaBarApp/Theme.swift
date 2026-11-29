@@ -69,6 +69,7 @@ extension DeviceCategory {
         case .airMonitor: return "aqi.medium"
         case .scale: return "scalemass"
         case .irRemote: return "av.remote"
+        case .oven: return "oven"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -102,6 +103,7 @@ extension DeviceCategory {
         case .airMonitor: return Color(red: 0.32, green: 0.64, blue: 0.48)
         case .scale: return Color(red: 0.42, green: 0.48, blue: 0.58)
         case .irRemote: return Color(red: 0.52, green: 0.38, blue: 0.66)
+        case .oven: return Color(red: 0.64, green: 0.34, blue: 0.26)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown

@@ -7,6 +7,20 @@ import Testing
         #expect(AppResources.url("nonexistent-\(UUID().uuidString)", "png") == nil)
     }
 
+    @Test func wirelessSwitchBadgesAreBundledAtNativeSize() throws {
+        var images: [Data] = []
+        for state in ["on", "off"] {
+            let url = try #require(AppResources.url("badge-wireless-switch-" + state, "png", subdirectory: "House")
+                ?? AppResources.url("badge-wireless-switch-" + state, "png"))
+            let data = try Data(contentsOf: url)
+            #expect(data.count >= 24)
+            #expect(Array(data.prefix(8)) == [137, 80, 78, 71, 13, 10, 26, 10])
+            #expect(Array(data.dropFirst(16).prefix(8)) == [0, 0, 0, 12, 0, 0, 0, 12])
+            images.append(data)
+        }
+        #expect(images[0] != images[1])
+    }
+
     @Test func irRemoteBadgesAreBundledAtNativeSize() throws {
         var images: [Data] = []
         for state in ["on", "off"] {

@@ -43,6 +43,7 @@ struct TypeDetailView: View {
         case .scale: ScaleDetail(dc: dc)
         case .irRemote: IRRemoteDetail(dc: dc)
         case .oven: OvenDetail(dc: dc)
+        case .wirelessSwitch: WirelessSwitchDetail(dc: dc)
         case .heater: HeaterDetail(dc: dc)
         case .dehumidifier: DehumidifierDetail(dc: dc)
         case .sensor: SensorDetail(dc: dc)
@@ -124,6 +125,7 @@ struct DeviceStatusCard: View {
     case .scale: ScaleArt(on: false, tint: tint)
     case .irRemote: IRRemoteArt(on: false, tint: tint)
     case .oven: OvenArt(on: false, tint: tint)
+    case .wirelessSwitch: WirelessSwitchArt(on: false, tint: tint)
     case .heater: HeaterArt(on: false, level: 0.3, tint: tint)
     case .dehumidifier: DehumidifierArt(on: false, level: 0.3, tint: tint)
     case .humidifier: HumidifierArt(on: false, tint: tint)
@@ -713,6 +715,29 @@ struct OvenDetail: View {
             ForEach(sliders, id: \.key) { prop in
                 PropSlider(dc: dc, prop: prop, colors: [tint.opacity(0.3), tint], enabled: device.isOnline)
             }
+        }
+    }
+}
+
+struct WirelessSwitchDetail: View {
+    @EnvironmentObject var m: AppModel
+    let dc: DC
+    var power: SpecProperty? { dc.p("on") }
+    var writablePower: SpecProperty? { power.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var on: Bool { dc.device.isOnline && (dc.bool(power) ?? true) }
+    var title: String {
+        guard dc.device.isOnline else { return L("离线", "Offline") }
+        return dc.bool(power).map { $0 ? L("已开启", "On") : L("已关闭", "Off") } ?? L("在线", "Online")
+    }
+    var battery: String? { dc.num(dc.p("battery-level")).map { L("电量", "Battery") + " " + fmt1($0) + "%" } }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("无线开关", "Wireless switch"),
+                  powerOn: dc.bool(power), onPower: writablePower.map { prop in { m.write(device, prop.key, .bool(!on)) } }) {
+            WirelessSwitchArt(on: on, tint: tint)
+        } content: {
+            BigValue(value: title, unit: "", caption: L("状态", "Status"), dim: !on)
+            ReadoutRow(items: [("battery.75percent", battery)], tint: tint)
         }
     }
 }

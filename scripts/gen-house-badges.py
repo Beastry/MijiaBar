@@ -12,6 +12,7 @@ PAL = {
     "k": (42, 31, 26), "w": (242, 239, 230), "g": (169, 165, 156), "d": (93, 89, 83), "s": (207, 211, 214),
     "y": (255, 215, 94), "o": (242, 155, 56), "b": (110, 198, 255), "B": (58, 123, 213), "r": (224, 90, 71),
     "G": (108, 192, 112), "c": (127, 224, 224), "n": (138, 90, 59), "v": (133, 97, 168),
+    "R": (179, 107, 122),
 }
 SPRITES = {
     "oven": """
@@ -26,6 +27,19 @@ SPRITES = {
 .kddddddwwk.
 .kssssssssk.
 ..kk....kk..
+............""",
+    "wireless-switch": """
+............
+..kkkkkkkk..
+.kwwwwwwwwk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwwwwwwwwk.
+.kwwwRwwwwk.
+..kkkkkkkk..
 ............""",
     "ir-remote": """
 ............

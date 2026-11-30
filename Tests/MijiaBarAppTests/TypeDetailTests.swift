@@ -9,13 +9,13 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 44)
+        #expect(ArtGallery.rows.count == 45)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
     }
 
@@ -77,49 +77,46 @@ import MijiaCore
         #expect(modeOnly.reading == nil && modeOnly.dc.text(modeOnly.mode) == context.text(context.p("mode")))
     }
 
-    @Test func ovenOnlyUsesExposedProperties() throws {
-        var device = Device(did: "demo", name: "Demo", model: "vendor.oven.demo", isOnline: true)
+    @Test func wirelessSwitchDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d47" })
+        let state = try #require(model.states[device.did])
+        #expect(device.isOnline && device.category == .wirelessSwitch && device.category.rawValue == "wireless-switch")
+        #expect(device.model == "lumi.remote.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.icon == "button.programmable" && zhCategory(device.category) == L("无线开关", "Wireless switch"))
+        #expect(device.category.color == Color(red: 0.70, green: 0.42, blue: 0.48))
+        #expect(DeviceCategory.allCases.filter { $0 != .wirelessSwitch }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(device.icon != Device(did: "wired", name: "Demo", model: "lumi.switch.demo", isOnline: true).icon)
+        #expect(HouseCatalog.deviceClass(category: .wirelessSwitch) == .badge && HouseChipStyle.tint(.wirelessSwitch) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:wireless-switch:0" && model.powerInfo(device) == nil)
+        let context = DC(device: device, state: state)
+        #expect(context.p("on") == nil && context.num(context.p("battery-level")) == 86)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> WirelessSwitchArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
         for online in [true, false] {
             device.isOnline = online
-            let empty = OvenDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
-            #expect(empty.title == (online ? L("在线", "Online") : L("离线", "Offline")))
-            #expect(!empty.on && empty.reading == nil && empty.readouts.allSatisfy { $0.1 == nil })
-            #expect(empty.writablePower == nil && empty.settings.isEmpty && empty.sliders.isEmpty)
-            let fields = Mirror(reflecting: empty.body).children
+            let detail = WirelessSwitchDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            #expect(detail.battery == L("电量", "Battery") + " 86%" && detail.writablePower == nil)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: WirelessSwitchDetail.self) && !contains(routed, type: DeviceCardView.self))
+            #expect(contains(detail.body, type: WirelessSwitchArt.self))
+            #expect(!contains(detail.body, type: GenericArt.self) && !contains(detail.body, type: WallSwitchArt.self))
+            #expect(!contains(detail.body, type: IRRemoteArt.self) && !contains(detail.body, type: PlugArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> WirelessSwitchArt)
+            #expect(art().on == online && art().tint == device.category.color)
             #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
             #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+            let empty = WirelessSwitchDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+            #expect(empty.on == online && empty.battery == nil && empty.title == detail.title)
         }
-        device.isOnline = true
-        for name in ["status", "mode"] {
-            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "oven", "properties": [
-                ["iid": 1, "type": name, "format": "uint8", "access": ["read"], "value-list": [
-                    ["value": 0, "description": "Idle"], ["value": 1, "description": "Preheating"]]],
-                ["iid": 2, "type": "target-temperature", "format": "uint16", "access": ["read"], "value-range": [40, 230, 5]]
-            ]]]])
-            var state = DeviceState(values: ["2.1": .int(1), "2.2": .int(200)], spec: spec, legacy: false, source: "cloud")
-            let preheating = OvenDetail(dc: DC(device: device, state: state))
-            #expect(preheating.on && preheating.title == L("预热中", "Preheating"))
-            #expect(preheating.power == nil && preheating.settings.isEmpty && preheating.sliders.isEmpty)
-            state.values["2.1"] = .int(0)
-            let idle = OvenDetail(dc: DC(device: device, state: state))
-            #expect(!idle.on && idle.title == L("在线", "Online"))
-        }
-        let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "oven", "properties": [
-            ["iid": 1, "type": "on", "format": "bool", "access": ["read"]],
-            ["iid": 2, "type": "status", "format": "string", "access": ["read"]]
-        ]]]])
-        var state = DeviceState(values: ["2.1": .bool(true), "2.2": .string("Preheating")], spec: spec, legacy: false, source: "cloud")
-        let readOnly = OvenDetail(dc: DC(device: device, state: state))
-        #expect(readOnly.on && readOnly.title == L("预热中", "Preheating") && readOnly.writablePower == nil)
-        let fields = Mirror(reflecting: readOnly.body).children
-        #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
-        #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
-        state.values["2.2"] = .string("Idle")
-        #expect(!OvenDetail(dc: DC(device: device, state: state)).on)
-        state.values["2.2"] = .string("Preheating")
-        state.values["2.1"] = .bool(false)
-        let off = OvenDetail(dc: DC(device: device, state: state))
-        #expect(!off.on && off.title == L("已关闭", "Off"))
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: WirelessSwitchArt.self) && !contains(idle, type: GenericArt.self))
     }
 
     @Test func irRemoteDemoRoutingAndProps() throws {

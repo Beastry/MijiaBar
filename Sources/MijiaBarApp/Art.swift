@@ -1033,6 +1033,31 @@ struct OvenArt: View {
     }
 }
 
+struct WirelessSwitchArt: View {
+    let on: Bool, tint: Color
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.25 : 0, width: 160, height: 128)
+            RoundedRectangle(cornerRadius: 15, style: .continuous).fill(aluminum)
+                .frame(width: 116, height: 116).offset(y: 3)
+            RoundedRectangle(cornerRadius: 15, style: .continuous).appliance(tint, on ? 0.25 : 0)
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
+                .frame(width: 116, height: 116)
+            HStack(spacing: 3) {
+                ForEach(0..<2) { _ in
+                    RoundedRectangle(cornerRadius: 7, style: .continuous).fill(shellFill)
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
+                        .overlay(alignment: .top) {
+                            Capsule().fill(tint.opacity(on ? 0.3 : 0)).frame(height: 2).padding(.horizontal, 7).padding(.top, 5)
+                        }
+                        .frame(width: 48, height: 91)
+                }
+            }.offset(y: -3)
+            Circle().fill(on ? tint : Color(white: 0.25)).frame(width: 3, height: 3).offset(y: 50)
+        }.opacity(on ? 1 : 0.65).frame(width: 220, height: 136).accessibilityHidden(true)
+    }
+}
+
 struct IRRemoteArt: View {
     let on: Bool, tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

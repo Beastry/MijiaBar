@@ -61,6 +61,7 @@ extension AppModel {
             dev("d44", L("体重秤", "Scale"), "yunmai.scales.demo", L("浴室", "Bathroom"), home: "h2"),
             dev("d45", L("万能遥控器", "IR remote"), "chuangmi.remote.demo", L("客厅", "Living room"), home: "h2"),
             dev("d46", L("烤箱", "Oven"), "chunmi.oven.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d47", L("无线开关", "Wireless switch"), "lumi.remote.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -181,6 +182,9 @@ extension AppModel {
                 P(2, 4, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
                 P(2, 5, "left-time", "uint16", ["read", "notify"], unit: "minutes")])])
         states["d46"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(180), "2.3": .int(200), "2.4": .int(1), "2.5": .int(25)], spec: oven, legacy: false, source: "cloud")
+        let wirelessSwitch = DeviceSpec(type: "urn:miot-spec-v2:device:wireless-switch:0", description: "Wireless switch", services: [
+            S(2, "wireless-switch", [P(2, 1, "battery-level", "uint8", ["read", "notify"], unit: "percentage")])])
+        states["d47"] = DeviceState(values: ["2.1": .int(86)], spec: wirelessSwitch, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -325,6 +329,7 @@ struct ArtGallery: View {
             ("scale", AnyView(ScaleArt(on: true, tint: DeviceCategory.scale.color, reading: "62.4")), AnyView(ScaleArt(on: false, tint: DeviceCategory.scale.color))),
             ("ir-remote", AnyView(IRRemoteArt(on: true, tint: DeviceCategory.irRemote.color)), AnyView(IRRemoteArt(on: false, tint: DeviceCategory.irRemote.color))),
             ("oven", AnyView(OvenArt(on: true, tint: DeviceCategory.oven.color)), AnyView(OvenArt(on: false, tint: DeviceCategory.oven.color))),
+            ("wireless-switch", AnyView(WirelessSwitchArt(on: true, tint: DeviceCategory.wirelessSwitch.color)), AnyView(WirelessSwitchArt(on: false, tint: DeviceCategory.wirelessSwitch.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -576,6 +581,11 @@ enum Snapshot {
             m.page = .detail("d46"); render(root, f("oven"))
             if let index = m.devices.firstIndex(where: { $0.did == "d46" }) {
                 m.devices[index].isOnline = false; render(root, f("oven-idle"))
+                m.devices[index].isOnline = true
+            }
+            m.page = .detail("d47"); render(root, f("wireless-switch"))
+            if let index = m.devices.firstIndex(where: { $0.did == "d47" }) {
+                m.devices[index].isOnline = false; render(root, f("wireless-switch-idle"))
                 m.devices[index].isOnline = true
             }
             m.states["d34"]?.values["2.1"] = .bool(true)

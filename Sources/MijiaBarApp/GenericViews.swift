@@ -236,11 +236,14 @@ struct SettingsGroup<Content: View>: View {
 struct SwitchRow: View {
     let title: String
     @Binding var isOn: Bool
+    @FocusState private var rowFocused: Bool
     var body: some View {
         Toggle(title, isOn: $isOn).toggleStyle(.switch).controlSize(.mini)
+            .focused($rowFocused).focusEffectDisabled()
             .labelsHidden()
             .frame(maxWidth: .infinity, alignment: .trailing)
             .overlay(alignment: .leading) { Text(title).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true) }
+            .keyboardFocusChrome(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous), focused: rowFocused)
     }
 }
 
@@ -262,6 +265,7 @@ struct ActionRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressable(0.98)).hoverHighlight()
+        .commonKeyboardChrome(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous), action: action)
     }
 }
 

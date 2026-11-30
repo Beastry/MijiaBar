@@ -9,14 +9,116 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 45)
+        #expect(ArtGallery.rows.count == 46)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
+    }
+
+    @Test func microwaveDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d48" })
+        var state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.did == "d48" }.count == 1)
+        #expect(device.isOnline && device.model == "chunmi.microwaveoven.demo" && device.category == .microwave)
+        #expect(device.category.rawValue == "microwave" && device.form == nil && device.homeId == "h2")
+        #expect(device.roomName == L("厨房", "Kitchen") && device.icon == "microwave")
+        #expect(zhCategory(device.category) == L("微波炉", "Microwave"))
+        #expect(device.category.color == Color(red: 0.58, green: 0.46, blue: 0.28))
+        #expect(DeviceCategory.allCases.filter { $0 != .microwave }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .microwave) == .badge && HouseChipStyle.tint(.microwave) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:microwave-oven:0")
+        #expect(ArtGallery.rows.filter { $0.0 == "microwave" }.count == 1)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        let context = DC(device: device, state: state)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> MicrowaveArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = MicrowaveDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.reading == nil && detail.readingValue == context.text(context.p("mode")))
+            #expect(detail.readingUnit == "" && detail.readingCaption == L("模式", "Mode"))
+            #expect(detail.readouts[0].1 == L("模式", "Mode") + " " + (context.text(context.p("mode")) ?? ""))
+            #expect(detail.readouts[1].1 == L("剩余时间", "Remaining") + " 90" + L("秒", "s"))
+            #expect(detail.writablePower == nil && detail.settings.isEmpty && detail.sliders.isEmpty)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: MicrowaveDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: MicrowaveArt.self))
+            #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: OvenArt.self) && !contains(shell, type: CookerArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> MicrowaveArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: MicrowaveArt.self))
+        #expect(!contains(idle, type: GenericArt.self) && !contains(idle, type: OvenArt.self) && !contains(idle, type: CookerArt.self))
+        func microwaveArt(_ value: Any) -> MicrowaveArt? {
+            if let art = value as? MicrowaveArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { microwaveArt($0.value) }.first
+        }
+        #expect(try #require(microwaveArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = MicrowaveDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off"))
+        state.values.removeValue(forKey: "2.2")
+        let timeOnly = MicrowaveDetail(dc: DC(device: device, state: state))
+        #expect(timeOnly.readingValue == "90" && timeOnly.readingUnit == L("秒", "s") && timeOnly.readingCaption == L("剩余时间", "Remaining"))
+    }
+
+    @Test func microwaveUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "vendor.microwave.demo", isOnline: true)
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> MicrowaveDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "microwave-oven", "properties": properties]]])
+            return MicrowaveDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "temperature", "format": "uint16", "access": ["read"], "value-range": [0, 100, 1]],
+            ["iid": 3, "type": "target-temperature", "format": "uint16", "access": ["read", "write"], "value-range": [30, 100, 1]],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 5, "type": "remaining-time", "format": "uint16", "access": ["read"], "unit": "minutes"]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(60), "2.3": .int(80), "2.4": .int(0), "2.5": .int(2)]
+        let current = detail(properties, values)
+        #expect(current.readingValue == "60" && current.readingUnit == "°C" && current.readingCaption == L("温度", "Temperature"))
+        #expect(current.writablePower?.key == "2.1" && current.sliders.map(\.name) == ["target-temperature"] && current.settings.map(\.name) == ["mode"])
+        #expect(Mirror(reflecting: current.body).children.first { $0.label == "onPower" }?.value is () -> Void)
+        values["2.2"] = .null
+        let targetOnly = detail(properties, values)
+        #expect(targetOnly.readingValue == "80" && targetOnly.readingCaption == L("目标温度", "Target temperature"))
+        values.removeValue(forKey: "2.3")
+        let modeOnly = detail(properties, values)
+        #expect(modeOnly.readingValue == modeOnly.dc.text(modeOnly.mode) && modeOnly.readingUnit == "")
+        values.removeValue(forKey: "2.4")
+        let timeOnly = detail(properties, values)
+        #expect(timeOnly.readingValue == "2" && timeOnly.readingUnit == L("分钟", "min") && timeOnly.readouts[1].1 == L("剩余时间", "Remaining") + " 2" + L("分钟", "min"))
+        let readOnly = properties.map { property -> [String: Any] in
+            var property = property; property["access"] = ["read"]; return property
+        }
+        let noWrites = detail(readOnly, values)
+        #expect(noWrites.writablePower == nil && noWrites.settings.isEmpty && noWrites.sliders.isEmpty)
+        let absent = detail([], [:])
+        #expect(!absent.on && absent.title == L("在线", "Online") && absent.readingValue == nil)
+        #expect(absent.power == nil && absent.writablePower == nil && absent.settings.isEmpty && absent.sliders.isEmpty)
+        let status: [[String: Any]] = [["iid": 6, "type": "status", "format": "uint8", "access": ["read"],
+            "value-list": [["value": 0, "description": "Idle"], ["value": 1, "description": "Heating"], ["value": 2, "description": "Unknown"]]]]
+        let heating = detail(status, ["2.6": .int(1)])
+        #expect(heating.on && heating.title == L("已开启", "On") && heating.writablePower == nil)
+        let standby = detail(status, ["2.6": .int(0)])
+        #expect(!standby.on && standby.title == L("已关闭", "Off"))
+        let unknown = detail(status, ["2.6": .int(2)])
+        #expect(!unknown.on && unknown.title == L("在线", "Online"))
+        #expect(!detail(properties + status, ["2.1": .bool(true), "2.6": .int(0)]).on)
+        #expect(!detail(properties + status, ["2.1": .bool(false), "2.6": .int(1)]).on)
     }
 
     @Test func ovenDemoRoutingAndProps() throws {

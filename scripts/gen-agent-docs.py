@@ -31,6 +31,6 @@ for lang, suf, name in LANGS:
     sw = ' · '.join(f'**{n}**' if l == lang else f'[{n}](AGENT_SETUP{s}.md)' for l, s, n in LANGS)
     md = ['# MijiaBar · Agent / MCP setup', '', sw, '', *body, '', '---', '',
           f'CLI default path: `{CLI}` · MCP tools: `list_devices`, `get_device_state`, `set_property`, `run_action` · '
-          'Repository: https://github.com/neardws/MijiaBar', '']
+          'Repository: https://github.com/Beastry/MijiaBar', '']
     open(f'docs/AGENT_SETUP{suf}.md', 'w', encoding='utf-8').write('\n'.join(md))
 print('✅ docs/AGENT_SETUP*.md:', len(LANGS))

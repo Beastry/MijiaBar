@@ -157,7 +157,7 @@
   "q6": "Can I use it away from home?",
   "a6": "Yes. Controls go through the Xiaomi cloud when your Mac isn't on your home network. Live camera view needs your home network.",
   "q7": "Will my device work?",
-  "a7": "Most likely. Devices without a page of their own still get controls built from their MIoT spec. If something doesn't work, <a href=\"https://github.com/neardws/MijiaBar/issues\">let us know on GitHub</a>.",
+  "a7": "Most likely. Devices without a page of their own still get controls built from their MIoT spec. If something doesn't work, <a href=\"https://github.com/Beastry/MijiaBar/issues\">let us know on GitHub</a>.",
   "q8": "How do updates work?",
   "a8": "From version 0.1.9 on, MijiaBar checks for updates by itself, and you can check any time in Settings. If you have 0.1.8 or earlier, download the latest version once.",
 

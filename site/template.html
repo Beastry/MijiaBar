@@ -354,7 +354,7 @@ footer a{color:var(--fg)}
 {{lang_menu}}
         </ul>
       </details>
-      <a class="btn-sm" href="https://github.com/neardws/MijiaBar/releases/latest" data-dl>{{nav_download}}</a>
+      <a class="btn-sm" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>{{nav_download}}</a>
     </div>
   </div>
 </header>
@@ -367,8 +367,8 @@ footer a{color:var(--fg)}
       <h1 class="rv" style="--i:2">{{hero_title}}</h1>
       <p class="hero-sub rv" style="--i:3">{{hero_sub}}</p>
       <div class="cta rv" style="--i:4">
-        <a class="btn" href="https://github.com/neardws/MijiaBar/releases/latest" data-dl>{{cta_download}}</a>
-        <a class="more" href="https://github.com/neardws/MijiaBar">{{cta_github}}<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
+        <a class="btn" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>{{cta_download}}</a>
+        <a class="more" href="https://github.com/Beastry/MijiaBar">{{cta_github}}<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
       </div>
       <p class="fine rv" style="--i:5">{{hero_fine}}</p>
       <p class="note-mac" data-not-mac hidden>{{not_mac}}</p>
@@ -598,8 +598,8 @@ footer a{color:var(--fg)}
       <img src="assets/icon.png" alt="" width="96" height="96" loading="lazy">
       <h2 class="h2">{{final_title}}</h2>
       <div class="cta">
-        <a class="btn" href="https://github.com/neardws/MijiaBar/releases/latest" data-dl>{{cta_download}}</a>
-        <a class="more" href="https://github.com/neardws/MijiaBar/releases">{{final_notes}}<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
+        <a class="btn" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>{{cta_download}}</a>
+        <a class="more" href="https://github.com/Beastry/MijiaBar/releases">{{final_notes}}<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
       </div>
       <p class="fine">{{final_fine}}</p>
     </div>
@@ -611,11 +611,11 @@ footer a{color:var(--fg)}
     <p class="disc">{{foot_disclaimer}}</p>
     <div class="foot-row">
       <ul class="foot-links" role="list">
-        <li><a href="https://github.com/neardws/MijiaBar">GitHub</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/releases">{{foot_releases}}</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar">GitHub</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/releases">{{foot_releases}}</a></li>
         <li><a href="{{guide_url}}">{{foot_guide}}</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/issues">{{foot_issue}}</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/blob/main/LICENSE">{{foot_license}}</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/issues">{{foot_issue}}</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/blob/main/LICENSE">{{foot_license}}</a></li>
       </ul>
       <nav aria-label="{{language|attr}}"><ul class="foot-langs" role="list">
 {{lang_footer}}
@@ -649,7 +649,7 @@ footer a{color:var(--fg)}
   }
   var cached;try{cached=JSON.parse(sessionStorage.getItem('mijiabar.release')||'null')}catch(e){}
   if(cached)applyRelease(cached);
-  else fetch('https://api.github.com/repos/neardws/MijiaBar/releases/latest').then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;var s={tag_name:j.tag_name,assets:(j.assets||[]).map(function(a){return{name:a.name,size:a.size,browser_download_url:a.browser_download_url}})};try{sessionStorage.setItem('mijiabar.release',JSON.stringify(s))}catch(e){}applyRelease(s)}).catch(function(){});
+  else fetch('https://api.github.com/repos/Beastry/MijiaBar/releases/latest').then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;var s={tag_name:j.tag_name,assets:(j.assets||[]).map(function(a){return{name:a.name,size:a.size,browser_download_url:a.browser_download_url}})};try{sessionStorage.setItem('mijiabar.release',JSON.stringify(s))}catch(e){}applyRelease(s)}).catch(function(){});
 
   // 复制安装说明
   var status=d.querySelector('[data-copy-status]');

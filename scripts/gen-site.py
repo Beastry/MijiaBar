@@ -17,7 +17,7 @@ APP_LANGS = [('en', 'English'), ('zh-Hans', '简体中文'), ('zh-Hant', '繁體
 SITE = 'https://www.neardws.com/MijiaBar/'
 # 截图、插画、分享图放在 R2（neardws-files 桶 mijiabar/site/），不进仓库；上传见 docs/assets/README.md
 CDN = 'https://files.neardws.com/mijiabar/site'
-REPO = 'https://github.com/neardws/MijiaBar'
+REPO = 'https://github.com/Beastry/MijiaBar'
 CLI = '/Applications/MijiaBar.app/Contents/Resources/bin/mijiabar'
 # (文案文件, 页面代码 = 文件名 / 截图目录, html lang, hreflang, og:locale, Swift AppLang, 本语言名称)
 # 加回繁体时照这个格式写，例如 ('zh-Hant', 'zh-TW', 'zh-TW', 'zh-Hant', 'zh_TW', 'zhHant', '繁體中文')，并在 scripts/site-shots.sh 里加上截图
@@ -88,7 +88,7 @@ def render(tpl, s, lang, prompts, ver):
     v['faq'] = '\n'.join(
         f'        <details><summary>{s[f"q{i}"]}<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>{s[f"a{i}"]}</p></details>'
         for i in range(1, FAQ + 1))
-    raw = f'https://raw.githubusercontent.com/neardws/MijiaBar/main/docs/AGENT_SETUP{doc_suffix(code)}.md'
+    raw = f'https://raw.githubusercontent.com/Beastry/MijiaBar/main/docs/AGENT_SETUP{doc_suffix(code)}.md'
     # 长网址和路径在 / 后面允许换行
     wbr = lambda t: re.sub(r'(?<=[^/])/(?=[^/])', '/<wbr>', t)
     p = wbr(html.escape(prompts[swift].replace('{CLI}', CLI))).replace('{URL}', f'<span class="u">{wbr(raw)}</span>')

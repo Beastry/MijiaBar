@@ -129,6 +129,16 @@ func acSpec() throws -> DeviceSpec {
         with(.en) { #expect(trValue("Cool") == "Cool") }
     }
 
+    @Test func agentSetupDocURLsUseBeastryForAllLanguages() {
+        for (lang, suffix) in [(AppLang.en, ""), (.zhHans, ".zh-CN"), (.zhHant, ".zh-TW")] {
+            let expected = "https://raw.githubusercontent.com/Beastry/MijiaBar/main/docs/AGENT_SETUP\(suffix).md"
+            with(lang) {
+                #expect(agentSetupDocURL(lang) == expected)
+                #expect(agentSetupDocURL() == expected)
+            }
+        }
+    }
+
     @Test func readsMIoTAirConditioner() throws {
         let s = try acSpec()
         try with(.zhHans) {

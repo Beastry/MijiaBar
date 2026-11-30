@@ -142,7 +142,7 @@ VERSION=x.y.z DMG_PATH=dist/MijiaBar-x.y.z.dmg scripts/generate-appcast.sh
 首次启用也可用：
 
 ```bash
-gh api repos/neardws/MijiaBar/pages -X POST \
+gh api repos/Beastry/MijiaBar/pages -X POST \
   -f build_type=legacy \
   -F 'source[branch]=main' \
   -F 'source[path]=/docs'

@@ -10,7 +10,7 @@ public func agentSetupDocURL(_ lang: AppLang = currentLang) -> String {
     case .zhHant: suffix = ".zh-TW"
     }
     // raw 链接：Agent 直接拿到纯 Markdown，不用解析 GitHub 页面
-    return "https://raw.githubusercontent.com/neardws/MijiaBar/main/docs/AGENT_SETUP\(suffix).md"
+    return "https://raw.githubusercontent.com/Beastry/MijiaBar/main/docs/AGENT_SETUP\(suffix).md"
 }
 
 public func agentSetupPrompt(cli: String) -> String {

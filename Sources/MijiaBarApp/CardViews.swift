@@ -275,6 +275,7 @@ func zhCategory(_ c: DeviceCategory) -> String {
     case .irRemote: return L("万能遥控器", "IR remote")
     case .oven: return L("烤箱", "Oven")
     case .wirelessSwitch: return L("无线开关", "Wireless switch")
+    case .microwave: return L("微波炉", "Microwave")
     case .other: return L("设备", "Device")
     case .airPurifier: return L("空气净化器", "Air purifier")
     case .curtain: return L("窗帘", "Curtain")

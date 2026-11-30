@@ -15,6 +15,19 @@ PAL = {
     "R": (179, 107, 122),
 }
 SPRITES = {
+    "microwave": """
+............
+............
+............
+kkkkkkkkkkkk
+kwwwwwwwwwwk
+kwddddddwGGk
+kwdoooonwddk
+kwdoooonwgwk
+kwdssssdwgwk
+kwwwwwwwwwwk
+..kk....kk..
+............""",
     "oven": """
 ............
 ............

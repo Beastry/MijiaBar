@@ -63,6 +63,7 @@ extension AppModel {
             dev("d46", L("烤箱", "Oven"), "chunmi.oven.demo", L("厨房", "Kitchen"), home: "h2"),
             dev("d47", L("无线开关", "Wireless switch"), "lumi.remote.demo", L("客厅", "Living room"), home: "h2"),
             dev("d48", L("微波炉", "Microwave"), "chunmi.microwaveoven.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d49", L("宠物喂食器", "Pet feeder"), "mmgg.feeder.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -191,6 +192,11 @@ extension AppModel {
                 P(2, 2, "mode", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
                 P(2, 3, "left-time", "uint16", ["read", "notify"], unit: "seconds")])])
         states["d48"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(90)], spec: microwave, legacy: false, source: "cloud")
+        let petFeeder = DeviceSpec(type: "urn:miot-spec-v2:device:pet-feeder:0", description: "Pet feeder", services: [
+            S(2, "pet-feeder", [P(2, 1, "on", "bool", ["read", "notify"]),
+                P(2, 2, "food-level", "uint8", ["read", "notify"], unit: "percentage"),
+                P(2, 3, "mode", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")])])])
+        states["d49"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(72), "2.3": .int(0)], spec: petFeeder, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -337,6 +343,7 @@ struct ArtGallery: View {
             ("oven", AnyView(OvenArt(on: true, tint: DeviceCategory.oven.color)), AnyView(OvenArt(on: false, tint: DeviceCategory.oven.color))),
             ("wireless-switch", AnyView(WirelessSwitchArt(on: true, tint: DeviceCategory.wirelessSwitch.color)), AnyView(WirelessSwitchArt(on: false, tint: DeviceCategory.wirelessSwitch.color))),
             ("microwave", AnyView(MicrowaveArt(on: true, tint: DeviceCategory.microwave.color)), AnyView(MicrowaveArt(on: false, tint: DeviceCategory.microwave.color))),
+            ("pet-feeder", AnyView(PetFeederArt(on: true, tint: DeviceCategory.petFeeder.color)), AnyView(PetFeederArt(on: false, tint: DeviceCategory.petFeeder.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -598,6 +605,9 @@ enum Snapshot {
             m.page = .detail("d48"); render(root, f("microwave"))
             m.states["d48"]?.values["2.1"] = .bool(false); render(root, f("microwave-idle"))
             m.states["d48"]?.values["2.1"] = .bool(true)
+            m.page = .detail("d49"); render(root, f("pet-feeder"))
+            m.states["d49"]?.values["2.1"] = .bool(false); render(root, f("pet-feeder-idle"))
+            m.states["d49"]?.values["2.1"] = .bool(true)
             m.states["d34"]?.values["2.1"] = .bool(true)
             m.page = .detail("d25"); render(root, f("purifier"))
             m.page = .detail("d26"); render(root, f("motion"))

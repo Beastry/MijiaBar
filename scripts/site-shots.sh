@@ -21,8 +21,8 @@ sips -s format jpeg -s formatOptions 88 "$TMP/og.png" --out docs/assets/og.jpg >
 
 # 界面截图：App 语言代码 → 网页代码
 SCREENS="list ac-cool ac-heat light fan plug camera-live login"
-# 和 scripts/gen-site.py 的 LANGS 保持一致（目前只发布英文和简体中文）
-for pair in en:en zh-Hans:zh-CN; do
+# 和 scripts/gen-site.py 的 LANGS 保持一致（英文 / 简体 / 繁体）
+for pair in en:en zh-Hans:zh-CN zh-Hant:zh-TW; do
   app=${pair%%:*}; web=${pair##*:}
   MIJIABAR_LANG=$app "$APP" --snapshot "$TMP/$web" -AppleLanguages "($app)" >/dev/null
   mkdir -p "docs/assets/shots/$web"

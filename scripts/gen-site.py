@@ -2,7 +2,7 @@
 """生成网站 docs/index.html 及各语言页面（GitHub Pages 从 docs/ 发布）。
 
 模板：site/template.html；文案：i18n/site/<lang>.json（以 en.json 为准，缺键报错）。
-目前只发布英文和简体中文；繁体中文译稿在 i18n/site/drafts/zh-Hant.json，页面稳定后再加回 LANGS（加回前不用更新它）。
+发布英文、简体中文和繁体中文（台湾用语）；文案在 i18n/site/<lang>.json。
 Agent 安装提示直接取自 Sources/MijiaCore/AgentPrompt.swift，版本号优先取自 docs/VERSION（无则 docs/appcast.xml）。
 截图和插画由 scripts/site-shots.sh 生成到 docs/assets/。
 
@@ -20,10 +20,10 @@ CDN = 'https://files.neardws.com/mijiabar/site'
 REPO = 'https://github.com/Beastry/MijiaBar'
 CLI = '/Applications/MijiaBar.app/Contents/Resources/bin/mijiabar'
 # (文案文件, 页面代码 = 文件名 / 截图目录, html lang, hreflang, og:locale, Swift AppLang, 本语言名称)
-# 加回繁体时照这个格式写，例如 ('zh-Hant', 'zh-TW', 'zh-TW', 'zh-Hant', 'zh_TW', 'zhHant', '繁體中文')，并在 scripts/site-shots.sh 里加上截图
 LANGS = [
     ('en', 'en', 'en', 'en', 'en_US', 'en', 'English'),
     ('zh-Hans', 'zh-CN', 'zh-CN', 'zh-Hans', 'zh_CN', 'zhHans', '简体中文'),
+    ('zh-Hant', 'zh-TW', 'zh-TW', 'zh-Hant', 'zh_TW', 'zhHant', '繁體中文'),
 ]
 # 设备阵列：(插画文件名, 文案键)
 LINEUP = [('ac', 'd_ac'), ('fan', 'd_fan'), ('bulb', 'd_light'), ('plug', 'd_plug'), ('camera', 'd_camera'), ('doorbell', 'd_doorbell'),
@@ -121,7 +121,7 @@ def redirect_script():
     files = {l[1]: page_file(l[1]) for l in LANGS}
     # 根页面：?lang= > 用户在菜单里选过的语言 > 浏览器语言；只在根页面跳转，各语言页面的链接始终有效
     return ('<script>(function(){try{var F=' + json.dumps(files, separators=(',', ':')) + ';'
-            # 繁体中文页面没有发布时，所有中文都去简体页面
+            # 繁体（zh-Hant / zh-TW / zh-HK / zh-MO）进繁体页；其他中文进简体页
             'function pick(x){x=String(x||"").toLowerCase();var c=x.indexOf("zh")===0?(/hant|tw|hk|mo/.test(x)&&F["zh-TW"]?"zh-TW":"zh-CN"):x.split("-")[0];'
             'return F[c]?c:null}'
             'var q=new URLSearchParams(location.search).get("lang"),t=q?pick(q):null;'

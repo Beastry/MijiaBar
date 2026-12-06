@@ -12,6 +12,7 @@
 <link rel="canonical" href="https://www.neardws.com/MijiaBar/">
 <link rel="alternate" hreflang="en" href="https://www.neardws.com/MijiaBar/">
 <link rel="alternate" hreflang="zh-Hans" href="https://www.neardws.com/MijiaBar/zh-CN.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://www.neardws.com/MijiaBar/zh-TW.html">
 <link rel="alternate" hreflang="x-default" href="https://www.neardws.com/MijiaBar/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MijiaBar">
@@ -29,7 +30,7 @@
 <link rel="preconnect" href="https://files.neardws.com" crossorigin>
 <link rel="preload" as="image" href="https://files.neardws.com/mijiabar/site/shots/en/list-light.webp" media="(prefers-color-scheme: light)">
 <link rel="preload" as="image" href="https://files.neardws.com/mijiabar/site/shots/en/list-dark.webp" media="(prefers-color-scheme: dark)">
-<script>(function(){try{var F={"en":"index.html","zh-CN":"zh-CN.html"};function pick(x){x=String(x||"").toLowerCase();var c=x.indexOf("zh")===0?(/hant|tw|hk|mo/.test(x)&&F["zh-TW"]?"zh-TW":"zh-CN"):x.split("-")[0];return F[c]?c:null}var q=new URLSearchParams(location.search).get("lang"),t=q?pick(q):null;if(!t){try{t=localStorage.getItem("mijiabar.lang")}catch(e){}if(!F[t])t=null}if(!t){var ls=navigator.languages||[navigator.language];for(var i=0;i<ls.length&&!t;i++)t=pick(ls[i])}if(t&&t!=="en")location.replace(F[t]+location.hash)}catch(e){}})()</script>
+<script>(function(){try{var F={"en":"index.html","zh-CN":"zh-CN.html","zh-TW":"zh-TW.html"};function pick(x){x=String(x||"").toLowerCase();var c=x.indexOf("zh")===0?(/hant|tw|hk|mo/.test(x)&&F["zh-TW"]?"zh-TW":"zh-CN"):x.split("-")[0];return F[c]?c:null}var q=new URLSearchParams(location.search).get("lang"),t=q?pick(q):null;if(!t){try{t=localStorage.getItem("mijiabar.lang")}catch(e){}if(!F[t])t=null}if(!t){var ls=navigator.languages||[navigator.language];for(var i=0;i<ls.length&&!t;i++)t=pick(ls[i])}if(t&&t!=="en")location.replace(F[t]+location.hash)}catch(e){}})()</script>
 <style>
 /* 颜色、圆角、字号、动效 token：跟 App 的 Theme / Motion 同一套思路——语义色、chrome 圆角/字号对齐 Theme.Radius 与 TypeSize、无回弹、退出比进入快 */
 :root{
@@ -355,6 +356,7 @@ footer a{color:var(--fg)}
         <ul class="lang-list" role="list">
           <li><a href="./" hreflang="en" lang="en" data-lang="en" aria-current="page">English</a></li>
           <li><a href="zh-CN.html" hreflang="zh-Hans" lang="zh-CN" data-lang="zh-CN">简体中文</a></li>
+          <li><a href="zh-TW.html" hreflang="zh-Hant" lang="zh-TW" data-lang="zh-TW">繁體中文</a></li>
         </ul>
       </details>
       <a class="btn-sm" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>Download</a>
@@ -650,6 +652,7 @@ Don&#x27;t change any device&#x27;s state without my consent.</pre>
       <nav aria-label="Language"><ul class="foot-langs" role="list">
         <li><a href="./" hreflang="en" lang="en" data-lang="en" aria-current="page">English</a></li>
         <li><a href="zh-CN.html" hreflang="zh-Hans" lang="zh-CN" data-lang="zh-CN">简体中文</a></li>
+        <li><a href="zh-TW.html" hreflang="zh-Hant" lang="zh-TW" data-lang="zh-TW">繁體中文</a></li>
       </ul></nav>
     </div>
     <p>Copyright © 2026 neardws and contributors.</p>

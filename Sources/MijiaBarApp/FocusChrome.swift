@@ -22,21 +22,46 @@ private struct KeyboardFocusChrome<Outline: InsettableShape>: ViewModifier {
     @Environment(\.forceFocusChrome) private var forced
     let shape: Outline
     let enabled: Bool
+    let explicitFocus: Bool?
 
     func body(content: Content) -> some View {
         content.overlay {
             shape.inset(by: -FocusChrome.outset)
                 .stroke(Color.accentColor, lineWidth: FocusChrome.lineWidth)
-                .opacity(FocusChrome.visible(focused: focused, forced: forced, enabled: enabled && isEnabled) ? 1 : 0)
+                .opacity(FocusChrome.visible(focused: explicitFocus ?? focused, forced: forced, enabled: enabled && isEnabled) ? 1 : 0)
                 .transaction { $0.animation = nil; $0.disablesAnimations = true }
                 .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
 
+private struct CommonKeyboardChrome<Outline: InsettableShape>: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    @FocusState private var focused: Bool
+    let shape: Outline
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content.keyboardFocusChrome(shape, focused: focused)
+            .focusable(isEnabled).focused($focused).focusEffectDisabled()
+            .onKeyPress(.space) { activate() }
+            .onKeyPress(.return) { activate() }
+    }
+
+    private func activate() -> KeyPress.Result {
+        guard isEnabled, focused else { return .ignored }
+        withoutAnimation(action)
+        return .handled
+    }
+}
+
 extension View {
-    func keyboardFocusChrome<S: InsettableShape>(_ shape: S, enabled: Bool = true) -> some View {
-        modifier(KeyboardFocusChrome(shape: shape, enabled: enabled))
+    func keyboardFocusChrome<S: InsettableShape>(_ shape: S, enabled: Bool = true, focused: Bool? = nil) -> some View {
+        modifier(KeyboardFocusChrome(shape: shape, enabled: enabled, explicitFocus: focused))
+    }
+
+    func commonKeyboardChrome<S: InsettableShape>(_ shape: S, action: @escaping () -> Void) -> some View {
+        modifier(CommonKeyboardChrome(shape: shape, action: action))
     }
 
     func detailKeyboardAction(_ action: @escaping () -> Void) -> some View {

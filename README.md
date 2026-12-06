@@ -2,17 +2,17 @@
 <h1 align="center">MijiaBar</h1>
 <p align="center">Control your Xiaomi Mi Home devices from the macOS menu bar — and let AI agents do it too.</p>
 
-<p align="center"><a href="https://www.neardws.com/MijiaBar/">Website</a> · <a href="https://github.com/neardws/MijiaBar/releases/latest">Download</a> · <a href="docs/AGENT_SETUP.md">Agent setup guide</a> · <a href="docs/HOUSE.md">House config</a></p>
+<p align="center"><a href="https://beastry.app/mijiabar/">Website</a> · <a href="https://github.com/Beastry/MijiaBar/releases/latest">Download</a> · <a href="docs/AGENT_SETUP.md">Agent setup guide</a> · <a href="docs/HOUSE.md">House config</a></p>
 
 <p align="center">
-  <a href="https://github.com/neardws/MijiaBar/releases/latest"><img src="https://img.shields.io/github/v/release/neardws/MijiaBar?label=release&color=blue" alt="Release"></a>
-  <a href="https://github.com/neardws/MijiaBar/releases"><img src="https://img.shields.io/github/downloads/neardws/MijiaBar/total?color=brightgreen" alt="Downloads"></a>
+  <a href="https://github.com/Beastry/MijiaBar/releases/latest"><img src="https://img.shields.io/github/v/release/Beastry/MijiaBar?label=release&color=blue" alt="Release"></a>
+  <a href="https://github.com/Beastry/MijiaBar/releases"><img src="https://img.shields.io/github/downloads/Beastry/MijiaBar/total?color=brightgreen" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-blue" alt="GPL-3.0-only"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white" alt="Swift 5.9+">
   <img src="https://img.shields.io/badge/Apple-notarized-success?logo=apple" alt="Notarized">
-  <a href="https://github.com/neardws/MijiaBar/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/neardws/MijiaBar/build.yml?branch=main&label=build" alt="Build"></a>
-  <a href="https://github.com/neardws/MijiaBar/stargazers"><img src="https://img.shields.io/github/stars/neardws/MijiaBar?style=social" alt="Stars"></a>
+  <a href="https://github.com/Beastry/MijiaBar/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Beastry/MijiaBar/build.yml?branch=main&label=build" alt="Build"></a>
+  <a href="https://github.com/Beastry/MijiaBar/stargazers"><img src="https://img.shields.io/github/stars/Beastry/MijiaBar?style=social" alt="Stars"></a>
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
@@ -29,7 +29,7 @@
 - **Automatic device list** — all homes, rooms and shared devices with online state. Offline and long-unused devices are hidden by default.
 - **House cutaway** — pixel-art isometric home at the top of the list: composed layouts draw room fixtures and appliances; tap them to toggle matched devices. Lighting stays local to each fixture, day/night art follows local time, and **Enlarge** opens a dedicated House window.
 - **House pets** — up to three customizable pixel cats and dogs; choose a palette or generate one from a photo analyzed only on your Mac.
-- **A page designed for each device type** — air conditioner, fan, light, plug, TV, speaker, camera, printer, kitchen appliances, water purifier, humidifier, vacuum, fridge, washer, water heater, curtain, air purifier, heater, dehumidifier and sensors, each with its own skeuomorphic illustration.
+- **A page designed for each device type** — air conditioner, fan, light, plug, TV, speaker, camera, printer, kitchen appliances, water purifier, water dispenser, humidifier, vacuum, fridge, washer, water heater, curtain, air purifier, heater, dehumidifier and sensors, each with its own skeuomorphic illustration.
 - **Restrained motion** — fast, non-bouncy springs (< 300 ms); fan blades spin with speed, the TV screen glows, heaters radiate; the power button ripples; sliders track 1:1, snap and tick the trackpad. Reduce Motion is respected.
 - **Keyboard first** — `↑/↓` select, `↩` open, `Space` power, `←/→` adjust the main slider, `/` search, `Esc` back, `⌘Q` quit.
 - **Light & dark** — follows the system appearance using semantic colors.
@@ -57,7 +57,7 @@
 
 ## Install
 
-1. Download `MijiaBar-x.y.z.dmg` from [Releases](https://github.com/neardws/MijiaBar/releases/latest), drag MijiaBar into Applications and open it. Release DMGs are Developer ID signed and notarized by Apple.
+1. Download `MijiaBar-x.y.z.dmg` from [Releases](https://github.com/Beastry/MijiaBar/releases/latest), drag MijiaBar into Applications and open it. Release DMGs are Developer ID signed and notarized by Apple.
 2. The first time you control a device, allow the **Local Network** permission (needed for LAN control).
 
 > CI `*-unsigned.dmg` builds and your own local builds are ad-hoc signed; run `xattr -dr com.apple.quarantine /Applications/MijiaBar.app` before first launch.
@@ -101,7 +101,7 @@ Click the eye button or **Show** to reveal them, or turn on **Settings → Devic
 Open **Settings → Agent interface**, click **Copy setup instructions** and paste the text into Claude Code, Codex, Cursor or any other agent. The agent finds the bundled CLI, registers the MCP server in its own config and verifies by listing your devices. The same text (with the path filled in) is printed by `mijiabar setup-prompt`:
 
 ```text
-Read https://raw.githubusercontent.com/neardws/MijiaBar/main/docs/AGENT_SETUP.md and follow it to set up MijiaBar as your MCP tool.
+Read https://raw.githubusercontent.com/Beastry/MijiaBar/main/docs/AGENT_SETUP.md and follow it to set up MijiaBar as your MCP tool.
 CLI path: /Applications/MijiaBar.app/Contents/Resources/bin/mijiabar
 Don't change any device's state without my consent.
 ```
@@ -136,7 +136,7 @@ MCP tools: `list_devices`, `get_device_state`, `set_property`, `run_action`, plu
 ## Build from source
 
 ```bash
-git clone https://github.com/neardws/MijiaBar && cd MijiaBar
+git clone https://github.com/Beastry/MijiaBar && cd MijiaBar
 swift build
 scripts/test.sh                                  # unit tests
 .build/debug/MijiaBarApp --snapshot /tmp/shots   # every screen with demo data, light and dark
@@ -157,7 +157,7 @@ Project layout: `Sources/MijiaCore` (cloud API, QR login, miIO, MIoT spec), `Sou
 
 ## Credits
 
-Motion design contributed by [@skyswordw](https://github.com/skyswordw) ([#1](https://github.com/neardws/MijiaBar/pull/1)). Protocol details from [python-miio](https://github.com/rytilahti/python-miio), [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) and [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home). UI inspired by [@the_mcnaveen](https://x.com/the_mcnaveen)'s AC menu bar app.
+Motion design contributed by [@skyswordw](https://github.com/skyswordw) ([#1](https://github.com/Beastry/MijiaBar/pull/1)). Protocol details from [python-miio](https://github.com/rytilahti/python-miio), [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) and [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home). UI inspired by [@the_mcnaveen](https://x.com/the_mcnaveen)'s AC menu bar app.
 
 ## License
 

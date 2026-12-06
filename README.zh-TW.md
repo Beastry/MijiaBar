@@ -2,17 +2,17 @@
 <h1 align="center">MijiaBar</h1>
 <p align="center">在 macOS 選單列控制米家裝置，也可以交給 AI Agent 來控制。</p>
 
-<p align="center"><a href="https://www.neardws.com/MijiaBar/">官網</a> · <a href="https://github.com/neardws/MijiaBar/releases/latest">下載</a> · <a href="docs/AGENT_SETUP.zh-TW.md">Agent 安裝指南</a> · <a href="docs/HOUSE.md">小屋設定檔</a></p>
+<p align="center"><a href="https://beastry.app/mijiabar/">官網</a> · <a href="https://github.com/Beastry/MijiaBar/releases/latest">下載</a> · <a href="docs/AGENT_SETUP.zh-TW.md">Agent 安裝指南</a> · <a href="docs/HOUSE.md">小屋設定檔</a></p>
 
 <p align="center">
-  <a href="https://github.com/neardws/MijiaBar/releases/latest"><img src="https://img.shields.io/github/v/release/neardws/MijiaBar?label=release&color=blue" alt="Release"></a>
-  <a href="https://github.com/neardws/MijiaBar/releases"><img src="https://img.shields.io/github/downloads/neardws/MijiaBar/total?color=brightgreen" alt="Downloads"></a>
+  <a href="https://github.com/Beastry/MijiaBar/releases/latest"><img src="https://img.shields.io/github/v/release/Beastry/MijiaBar?label=release&color=blue" alt="Release"></a>
+  <a href="https://github.com/Beastry/MijiaBar/releases"><img src="https://img.shields.io/github/downloads/Beastry/MijiaBar/total?color=brightgreen" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-blue" alt="GPL-3.0-only"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white" alt="Swift 5.9+">
   <img src="https://img.shields.io/badge/Apple-notarized-success?logo=apple" alt="Notarized">
-  <a href="https://github.com/neardws/MijiaBar/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/neardws/MijiaBar/build.yml?branch=main&label=build" alt="Build"></a>
-  <a href="https://github.com/neardws/MijiaBar/stargazers"><img src="https://img.shields.io/github/stars/neardws/MijiaBar?style=social" alt="Stars"></a>
+  <a href="https://github.com/Beastry/MijiaBar/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Beastry/MijiaBar/build.yml?branch=main&label=build" alt="Build"></a>
+  <a href="https://github.com/Beastry/MijiaBar/stargazers"><img src="https://img.shields.io/github/stars/Beastry/MijiaBar?style=social" alt="Stars"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b></p>
@@ -29,7 +29,7 @@
 - **自動取得裝置**：載入所有家庭、房間和共享裝置及上線狀態；離線和久未使用的裝置預設隱藏。
 - **小屋剖面圖**：裝置清單頂部的像素風等距小屋，組合配置呈現房間裡的燈具與家電，點選即可開關已配對的裝置。燈光逐點呈現，日夜依本機時間切換；點 **放大** 可開啟獨立小屋視窗。
 - **小屋寵物**：最多三隻可自訂的像素貓狗，可手選配色，或從僅在本機分析的照片產生。
-- **每類裝置單獨設計**：冷氣、電風扇、燈、插座、電視、音箱、攝影機、印表機、廚房電器、淨水器、加濕器、掃地機、冰箱、洗衣機、熱水器、窗簾、空氣清淨機、電暖器、除濕機、感測器，各有擬物插圖。
+- **每類裝置單獨設計**：冷氣、電風扇、燈、插座、電視、音箱、攝影機、印表機、廚房電器、淨水器、飲水機、加濕器、掃地機、冰箱、洗衣機、熱水器、窗簾、空氣清淨機、電暖器、除濕機、感測器，各有擬物插圖。
 - **克制的動態效果**：無回彈的快速彈簧（< 300ms）；風扇依風速轉動、電視螢幕發光、電暖器熱浪；電源鍵漣漪；滑桿 1:1 跟手、放開吸附、跨檔觸控板輕觸。遵循「減少動態效果」。
 - **鍵盤優先**：`↑/↓` 選擇、`↩` 開啟、`空白鍵` 開關、`←/→` 調整主滑桿、`/` 搜尋、`Esc` 返回、`⌘Q` 結束。
 - **淺色 / 深色**：使用系統語意色彩，自動跟隨外觀。
@@ -57,7 +57,7 @@
 
 ## 安裝
 
-1. 從 [Releases](https://github.com/neardws/MijiaBar/releases/latest) 下載 `MijiaBar-x.y.z.dmg`，把 MijiaBar 拖進「應用程式」後開啟。正式版已用 Developer ID 簽署並通過 Apple 公證。
+1. 從 [Releases](https://github.com/Beastry/MijiaBar/releases/latest) 下載 `MijiaBar-x.y.z.dmg`，把 MijiaBar 拖進「應用程式」後開啟。正式版已用 Developer ID 簽署並通過 Apple 公證。
 2. 第一次控制裝置時，請允許「本機網路」權限（區域網路直連需要）。
 
 > CI 建置的 `*-unsigned.dmg` 和自行本機打包的版本為 ad-hoc 簽署，首次開啟前執行 `xattr -dr com.apple.quarantine /Applications/MijiaBar.app`。
@@ -101,7 +101,7 @@
 開啟 **設定 → Agent 介面**，點 **複製安裝說明**，貼給 Claude Code、Codex、Cursor 等 Agent。Agent 會自己找到內建 CLI、在自己的設定裡註冊 MCP 伺服器，並列出裝置完成驗證。`mijiabar setup-prompt` 會輸出同樣的內容（路徑已填好）：
 
 ```text
-請閱讀 https://raw.githubusercontent.com/neardws/MijiaBar/main/docs/AGENT_SETUP.zh-TW.md ，依照其中的步驟把 MijiaBar 設定為你的 MCP 工具。
+請閱讀 https://raw.githubusercontent.com/Beastry/MijiaBar/main/docs/AGENT_SETUP.zh-TW.md ，依照其中的步驟把 MijiaBar 設定為你的 MCP 工具。
 CLI 路徑：/Applications/MijiaBar.app/Contents/Resources/bin/mijiabar
 未經我同意，不要改變任何裝置的狀態。
 ```
@@ -136,7 +136,7 @@ MCP 工具：`list_devices`、`get_device_state`、`set_property`、`run_action`
 ## 從原始碼建置
 
 ```bash
-git clone https://github.com/neardws/MijiaBar && cd MijiaBar
+git clone https://github.com/Beastry/MijiaBar && cd MijiaBar
 swift build
 scripts/test.sh                                  # unit tests
 .build/debug/MijiaBarApp --snapshot /tmp/shots   # every screen with demo data, light and dark
@@ -157,7 +157,7 @@ scripts/package.sh   # dist/MijiaBar.app + DMG (signs & notarizes when a Develop
 
 ## 致謝
 
-動態效果設計由 [@skyswordw](https://github.com/skyswordw) 貢獻（[#1](https://github.com/neardws/MijiaBar/pull/1)）。協定細節參考 [python-miio](https://github.com/rytilahti/python-miio)、[Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) 和 [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home)。介面靈感來自 [@the_mcnaveen](https://x.com/the_mcnaveen) 的冷氣選單列 App。
+動態效果設計由 [@skyswordw](https://github.com/skyswordw) 貢獻（[#1](https://github.com/Beastry/MijiaBar/pull/1)）。協定細節參考 [python-miio](https://github.com/rytilahti/python-miio)、[Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) 和 [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home)。介面靈感來自 [@the_mcnaveen](https://x.com/the_mcnaveen) 的冷氣選單列 App。
 
 ## 授權條款
 

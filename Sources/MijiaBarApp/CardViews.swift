@@ -71,7 +71,7 @@ struct CardModel {
         .heater: ["target-temperature", "heat-level", "temperature"],
         .dehumidifier: ["target-humidity", "relative-humidity"],
         .plug: ["electric-power", "power-consumption", "temperature"],
-        .sensor: ["temperature", "relative-humidity", "illumination", "smoke-detection", "battery-level"],
+        .sensor: ["temperature", "relative-humidity", "illumination", "smoke-detection", "gas-leakage", "gas-concentration", "battery-level"],
         .speaker: ["volume"], .tv: ["volume"],
         .airPurifier: ["pm2.5-density", "air-quality-index", "fan-level"],
     ]
@@ -265,8 +265,18 @@ func zhCategory(_ c: DeviceCategory) -> String {
     case .lock: return L("门锁", "Door lock")
     case .airer: return L("晾衣架", "Clothes airer")
     case .clock: return L("闹钟", "Clock")
+    case .gateway: return L("网关", "Gateway")
+    case .bathHeater: return L("浴霸", "Bath heater")
     case .printer: return L("打印机", "Printer")
     case .purifier: return L("净水器", "Water purifier")
+    case .waterDispenser: return L("饮水机", "Water dispenser")
+    case .airMonitor: return L("空气检测仪", "Air monitor")
+    case .scale: return L("体重秤", "Scale")
+    case .irRemote: return L("万能遥控器", "IR remote")
+    case .oven: return L("烤箱", "Oven")
+    case .wirelessSwitch: return L("无线开关", "Wireless switch")
+    case .microwave: return L("微波炉", "Microwave")
+    case .petFeeder: return L("宠物喂食器", "Pet feeder")
     case .other: return L("设备", "Device")
     case .airPurifier: return L("空气净化器", "Air purifier")
     case .curtain: return L("窗帘", "Curtain")

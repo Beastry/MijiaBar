@@ -11,9 +11,127 @@ OUT = Path(__file__).resolve().parents[1] / "Sources/MijiaBarApp/Resources/House
 PAL = {
     "k": (42, 31, 26), "w": (242, 239, 230), "g": (169, 165, 156), "d": (93, 89, 83), "s": (207, 211, 214),
     "y": (255, 215, 94), "o": (242, 155, 56), "b": (110, 198, 255), "B": (58, 123, 213), "r": (224, 90, 71),
-    "G": (108, 192, 112), "c": (127, 224, 224), "n": (138, 90, 59),
+    "G": (108, 192, 112), "c": (127, 224, 224), "n": (138, 90, 59), "v": (133, 97, 168),
+    "R": (179, 107, 122),
 }
 SPRITES = {
+    "pet-feeder": """
+...kkkkkk...
+...kssssk...
+...ksnnsk...
+...knnngk...
+...ksnnsk...
+...knnnsk...
+..kkkkkkkk..
+..kwwwwwwk..
+..kwwGwwwk..
+..kwkkkkwk..
+...knnnnk...
+....kkkk....""",
+    "microwave": """
+............
+............
+............
+kkkkkkkkkkkk
+kwwwwwwwwwwk
+kwddddddwGGk
+kwdoooonwddk
+kwdoooonwgwk
+kwdssssdwgwk
+kwwwwwwwwwwk
+..kk....kk..
+............""",
+    "oven": """
+............
+............
+.kkkkkkkkkk.
+.kwwwwwwwwk.
+.kddddddwgk.
+.kwsssswwdk.
+.kdoododwgk.
+.kdssssdwgk.
+.kddddddwwk.
+.kssssssssk.
+..kk....kk..
+............""",
+    "wireless-switch": """
+............
+..kkkkkkkk..
+.kwwwwwwwwk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwsswwsswk.
+.kwwwwwwwwk.
+.kwwwRwwwwk.
+..kkkkkkkk..
+............""",
+    "ir-remote": """
+............
+............
+............
+..kkkkkkkk..
+.kwwwwwwwwk.
+.kwwwwwwwwk.
+.kssssssssk.
+.skkkkkkdsk.
+.skddddkvsk.
+..kkkkkkkk..
+...dd..dd...
+............""",
+    "scale": """
+............
+............
+............
+..kkkkkkkk..
+.kwwkkwwwwk.
+.kwwkbbkwwk.
+.kwwkkkkwwk.
+.kwwwwwwwwk.
+.kssssssssk.
+..kkkkkkkk..
+..kd....dk..
+............""",
+    "air-monitor": """
+............
+...kkkkkk...
+..kwwwwwwk..
+..kwkkkkwk..
+..kwkGGkwk..
+..kwkGGkwk..
+..kwkkkkwk..
+..kwwwwwwk..
+..kwdgdgwk..
+..kssssssk..
+...kddddk...
+............""",
+    "water-dispenser": """
+...kkkkkk...
+..kwwwwwwk..
+..kwccwBBk..
+..kwccwddk..
+..kwccwkkk..
+..kwccwkdwk.
+..kwccwkkwk.
+..kwccwddwk.
+..kwwwkggk..
+..kwwwwwwk..
+..kssssssk..
+...kkkkkk...""",
+    "bath-heater": """
+............
+.kkkkkkkkkk.
+.kwwwwwwwwk.
+.kwyyyywddk.
+.kwywwywggk.
+.kwyyyywddk.
+.kwywwywggk.
+.kwyyyywddk.
+.kwwwwwwwwk.
+.kssssssssk.
+.kkkkkkkkkk.
+............""",
     "humidifier": """
 .....c......
 ....c.c.....
@@ -196,6 +314,19 @@ kkkkkkkkkkkk
 ..kkkkkkkk..
 ....kssk....
 ...kkkkkk...""",
+    "gateway": """
+............
+............
+...kkkkkk...
+..kwwwwwwk..
+.kwBBBBBBwk.
+.kwBggggBwk.
+.kwBBBBBBwk.
+.kwwwwwwwwk.
+.kssssssssk.
+..kddddddk..
+...kkkkkk...
+............""",
     "lock": """
 ....kkkk....
 ....kssk....

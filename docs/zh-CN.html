@@ -31,7 +31,7 @@
 <link rel="preload" as="image" href="https://files.neardws.com/mijiabar/site/shots/zh-CN/list-dark.webp" media="(prefers-color-scheme: dark)">
 
 <style>
-/* 颜色、字号、动效 token：跟 App 的 Theme / Motion 同一套思路——语义色、无回弹、退出比进入快 */
+/* 颜色、圆角、字号、动效 token：跟 App 的 Theme / Motion 同一套思路——语义色、chrome 圆角/字号对齐 Theme.Radius 与 TypeSize、无回弹、退出比进入快 */
 :root{
   color-scheme:light dark;
   --bg:#fff;--bg-alt:#f5f5f7;--tile:#f5f5f7;--tile-on-alt:#fff;
@@ -49,6 +49,9 @@
   --ls-hero:-.015em;--ls-h2:-.009em;--ls-body:-.022em;--ls-small:-.01em;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Icons","Helvetica Neue",Helvetica,Arial,sans-serif;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  /* Chrome 圆角、字号：与 Theme.Radius / Theme.TypeSize 对齐（数值同 App 的 pt）；不用于产品插画几何或营销展示字号 */
+  --radius-xs:7px;--radius-sm:9px;--radius-md:12px;--radius-lg:14px;--radius-xl:20px;--radius-card:26px;
+  --type-micro:10px;--type-caption:11px;--type-body:12px;--type-callout:13px;--type-title:15px;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#000;--bg-alt:#161617;--tile:#1c1c1e;--tile-on-alt:#1d1d1f;
@@ -77,9 +80,9 @@ img{display:block;max-width:100%;height:auto}
 a{color:var(--link);text-decoration:none}
 a:hover{text-decoration:underline}
 button{font:inherit;color:inherit;letter-spacing:inherit}
-:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:var(--radius-xs)}
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip{position:fixed;left:12px;top:-60px;z-index:100;padding:10px 16px;border-radius:10px;background:var(--btn);color:#fff;font-size:14px}
+.skip{position:fixed;left:12px;top:-60px;z-index:100;padding:10px 16px;border-radius:var(--radius-sm);background:var(--btn);color:#fff;font-size:14px}
 .skip:focus{top:12px;text-decoration:none}
 .wrap{width:100%;max-width:calc(var(--w) + var(--gutter) * 2);margin:0 auto;padding:0 var(--gutter)}
 .center{text-align:center}
@@ -91,26 +94,26 @@ button{font:inherit;color:inherit;letter-spacing:inherit}
 .brand{display:flex;align-items:center;gap:8px;color:var(--fg);font-size:19px;font-weight:600;letter-spacing:-.01em}
 .brand:hover{text-decoration:none}
 .brand img{width:28px;height:28px}
-.nav-links{display:flex;gap:24px;margin-left:auto;font-size:12px;letter-spacing:-.01em}
+.nav-links{display:flex;gap:24px;margin-left:auto;font-size:var(--type-body);letter-spacing:-.01em}
 .nav-links a{color:var(--nav-fg)}
 .nav-links a:hover{color:var(--fg);text-decoration:none}
 .nav-end{display:flex;align-items:center;gap:14px}
-.btn-sm{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:980px;background:var(--btn);color:#fff;font-size:12px;font-weight:400;letter-spacing:-.01em;transition:background-color var(--snappy) var(--ease),transform var(--press) var(--ease)}
+.btn-sm{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:980px;background:var(--btn);color:#fff;font-size:var(--type-body);font-weight:400;letter-spacing:-.01em;transition:background-color var(--snappy) var(--ease),transform var(--press) var(--ease)}
 .btn-sm:hover{background:var(--btn-hover);text-decoration:none}
 .btn-sm:active{transform:scale(.97)}
 @media (max-width:833px){.nav-links{display:none}.nav-end{margin-left:auto}}
 
 /* 语言菜单：<details>，没有 JS 也能用 */
-.lang{position:relative;font-size:12px}
-.lang summary{display:flex;align-items:center;gap:5px;min-height:28px;padding:0 8px;border-radius:8px;color:var(--nav-fg);cursor:pointer;list-style:none;user-select:none;transition:background-color var(--snappy) var(--ease)}
+.lang{position:relative;font-size:var(--type-body)}
+.lang summary{display:flex;align-items:center;gap:5px;min-height:28px;padding:0 8px;border-radius:var(--radius-sm);color:var(--nav-fg);cursor:pointer;list-style:none;user-select:none;transition:background-color var(--snappy) var(--ease)}
 .lang summary::-webkit-details-marker{display:none}
 .lang summary:hover,.lang[open] summary{background:var(--hair);color:var(--fg)}
 .lang summary svg{width:14px;height:14px;flex:none}
 .lang .caret{width:8px;height:8px;transition:transform var(--snappy) var(--ease)}
 .lang[open] .caret{transform:rotate(180deg)}
-.lang-list{position:absolute;right:0;top:calc(100% + 8px);min-width:180px;padding:6px;border-radius:12px;background:var(--bg);border:1px solid var(--hair);box-shadow:0 12px 40px -8px rgba(0,0,0,.28)}
+.lang-list{position:absolute;right:0;top:calc(100% + 8px);min-width:180px;padding:6px;border-radius:var(--radius-md);background:var(--bg);border:1px solid var(--hair);box-shadow:0 12px 40px -8px rgba(0,0,0,.28)}
 .lang[open] .lang-list{animation:pop-in var(--smooth) var(--ease)}
-.lang-list a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px;border-radius:8px;color:var(--fg);font-size:14px;letter-spacing:0}
+.lang-list a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px;border-radius:var(--radius-sm);color:var(--fg);font-size:14px;letter-spacing:0}
 .lang-list a:hover{background:var(--bg-alt);text-decoration:none}
 .lang-list a[aria-current]::after{content:"";width:12px;height:12px;background:var(--link);-webkit-mask:var(--check) center/contain no-repeat;mask:var(--check) center/contain no-repeat}
 :root{--check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -147,7 +150,7 @@ section{padding:120px 0}
 .hero .cta{margin-top:28px}
 .fine{margin-top:18px;font-size:14px;line-height:1.43;letter-spacing:var(--ls-small);color:var(--fg2)}
 .fine .dot{margin:0 .45em;color:var(--fg3)}
-.note-mac{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:12px;background:var(--bg-alt);font-size:14px;color:var(--fg2)}
+.note-mac{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:var(--radius-md);background:var(--bg-alt);font-size:14px;color:var(--fg2)}
 .note-mac[hidden]{display:none}
 
 /* 桌面场景：真实的菜单栏弹出窗口截图 */
@@ -210,7 +213,7 @@ html:not(.js) .paddles{display:none}
 .cutaway{margin-top:72px}
 .cutaway picture{display:block;border-radius:22px;overflow:hidden;box-shadow:var(--shot-shadow);background:#000}
 .cutaway img{display:block;width:100%;height:auto;aspect-ratio:16/9}
-.cutaway figcaption{margin-top:18px;font-size:15px;line-height:1.47;color:var(--fg2);text-align:center}
+.cutaway figcaption{margin-top:18px;font-size:var(--type-title);line-height:1.47;color:var(--fg2);text-align:center}
 @media (max-width:833px){.cutaway{margin-top:48px}.cutaway picture{border-radius:14px}}
 .points{display:grid;gap:22px;margin-top:40px}
 .points li{display:grid;grid-template-columns:28px 1fr;gap:14px;align-items:start}
@@ -221,7 +224,7 @@ html:not(.js) .paddles{display:none}
 
 /* —— 磁贴 —— */
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:64px}
-.tile{position:relative;display:flex;flex-direction:column;padding:36px;border-radius:28px;background:var(--tile);overflow:hidden;min-height:300px}
+.tile{position:relative;display:flex;flex-direction:column;padding:36px;border-radius:var(--radius-card);background:var(--tile);overflow:hidden;min-height:300px}
 .tile.wide{grid-column:span 2}
 .tile .ic{width:40px;height:40px;margin-bottom:auto;stroke:var(--fg);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tile h3{margin-top:28px;font-size:24px;line-height:1.17;font-weight:600;letter-spacing:.009em;text-wrap:balance}
@@ -238,12 +241,12 @@ html:not(.js) .paddles{display:none}
 @media (prefers-color-scheme:dark){.chip.lan{color:#30d158;background:rgba(48,209,88,.16)}}
 .chip svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .big{font-size:96px;line-height:1;font-weight:600;letter-spacing:-.03em;margin-bottom:auto;background:linear-gradient(180deg,#5aa6ff,#0071e3);-webkit-background-clip:text;background-clip:text;color:transparent}
-.langs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--fg2);font-size:15px;letter-spacing:0}
+.langs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--fg2);font-size:var(--type-title);letter-spacing:0}
 .keys{display:flex;flex-wrap:wrap;gap:18px 26px;margin-bottom:auto}
 .key{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:14px;color:var(--fg2)}
 .key span{display:flex;gap:6px}
-kbd{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 10px;border-radius:9px;background:var(--key);box-shadow:inset 0 -1.5px 0 var(--key-edge),0 0 0 .5px var(--key-edge),0 1px 2px rgba(0,0,0,.08);font:500 16px/1 var(--font);letter-spacing:0;color:var(--fg)}
-kbd.w{min-width:88px;font-size:13px}
+kbd{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 10px;border-radius:var(--radius-sm);background:var(--key);box-shadow:inset 0 -1.5px 0 var(--key-edge),0 0 0 .5px var(--key-edge),0 1px 2px rgba(0,0,0,.08);font:500 16px/1 var(--font);letter-spacing:0;color:var(--fg)}
+kbd.w{min-width:88px;font-size:var(--type-callout)}
 .duo{display:grid;grid-template-columns:1fr 1fr;margin:-36px -36px auto;height:170px}
 .duo div{display:grid;place-items:center}
 .duo .l{background:#fff}.duo .d{background:#000}
@@ -255,11 +258,11 @@ kbd.w{min-width:88px;font-size:13px}
 @media (prefers-color-scheme:dark){.dark{background:#0d0d0e}}
 .agent-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;margin-top:64px;align-items:stretch}
 @media (max-width:900px){.agent-grid{grid-template-columns:1fr}}
-.term{display:flex;flex-direction:column;border-radius:20px;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.1);overflow:hidden}
+.term{display:flex;flex-direction:column;border-radius:var(--radius-xl);background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.1);overflow:hidden}
 .term-bar{display:flex;align-items:center;gap:8px;padding:12px 14px 12px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
 .term-bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.term-bar i+i{background:#febc2e}.term-bar i+i+i{background:#28c840}
-.term-bar .t{margin-left:8px;font-size:13px;color:#a1a1a6}
-.copy{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:30px;padding:0 12px;border:0;border-radius:980px;background:rgba(255,255,255,.1);color:#f5f5f7;font-size:13px;cursor:pointer;transition:background-color var(--snappy) var(--ease),transform var(--press) var(--ease)}
+.term-bar .t{margin-left:8px;font-size:var(--type-callout);color:#a1a1a6}
+.copy{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:30px;padding:0 12px;border:0;border-radius:980px;background:rgba(255,255,255,.1);color:#f5f5f7;font-size:var(--type-callout);cursor:pointer;transition:background-color var(--snappy) var(--ease),transform var(--press) var(--ease)}
 .copy:hover{background:rgba(255,255,255,.16)}
 .copy:active{transform:scale(.96)}
 .copy svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -267,22 +270,22 @@ kbd.w{min-width:88px;font-size:13px}
 .term pre{margin:0;padding:22px 24px 26px;font:14px/1.7 var(--mono);color:#e5e5ea;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:0}
 .term pre .u{color:#64d2ff}
 .term-foot{margin-top:auto;padding:16px 24px 22px;border-top:1px solid rgba(255,255,255,.08);font-size:14px;color:#a1a1a6}
-.term-foot code{font-family:var(--mono);font-size:13px;color:#e5e5ea}
-.perm{padding:32px;border-radius:20px;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.1)}
+.term-foot code{font-family:var(--mono);font-size:var(--type-callout);color:#e5e5ea}
+.perm{padding:32px;border-radius:var(--radius-xl);background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.1)}
 .perm h3{font-size:21px;font-weight:600;letter-spacing:.011em}
-.levels{display:grid;gap:2px;margin-top:20px;padding:3px;border-radius:12px;background:rgba(255,255,255,.06)}
-.levels li{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:16px;align-items:baseline;padding:12px 14px;border-radius:9px}
+.levels{display:grid;gap:2px;margin-top:20px;padding:3px;border-radius:var(--radius-md);background:rgba(255,255,255,.06)}
+.levels li{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:16px;align-items:baseline;padding:12px 14px;border-radius:var(--radius-sm)}
 .levels li.on{background:rgba(255,255,255,.12)}
 .levels b{font-weight:600}
-.levels em{font-style:normal;margin-left:6px;padding:1px 7px;border-radius:980px;background:#0071e3;color:#fff;font-size:11px;font-weight:600;vertical-align:1px;white-space:nowrap}
-.levels span{color:#a1a1a6;font-size:15px}
+.levels em{font-style:normal;margin-left:6px;padding:1px 7px;border-radius:980px;background:#0071e3;color:#fff;font-size:var(--type-caption);font-weight:600;vertical-align:1px;white-space:nowrap}
+.levels span{color:#a1a1a6;font-size:var(--type-title)}
 @media (max-width:560px){.perm{padding:24px}.levels li{grid-template-columns:1fr;gap:2px}}
-.perm .confirm{display:flex;gap:12px;align-items:flex-start;margin-top:20px;color:#a1a1a6;font-size:15px}
+.perm .confirm{display:flex;gap:12px;align-items:flex-start;margin-top:20px;color:#a1a1a6;font-size:var(--type-title)}
 .perm .confirm b{color:#f5f5f7;font-weight:600}
 .switch{flex:none;width:38px;height:22px;margin-top:1px;border-radius:980px;background:#30d158;position:relative}
 .switch::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.tools code{padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.08);font:13px/1.5 var(--mono);color:#e5e5ea}
+.tools code{padding:4px 10px;border-radius:var(--radius-sm);background:rgba(255,255,255,.08);font:var(--type-callout)/1.5 var(--mono);color:#e5e5ea}
 .agent-more{margin-top:40px}
 
 /* —— 上手三步 —— */
@@ -312,7 +315,7 @@ kbd.w{min-width:88px;font-size:13px}
 .final .cta{margin-top:30px}
 
 /* —— 页脚 —— */
-footer{padding:28px 0 40px;background:var(--bg-alt);color:var(--fg2);font-size:12px;line-height:1.5;letter-spacing:-.01em}
+footer{padding:28px 0 40px;background:var(--bg-alt);color:var(--fg2);font-size:var(--type-body);line-height:1.5;letter-spacing:-.01em}
 footer .wrap>*+*{margin-top:14px}
 footer .disc{padding-bottom:14px;border-bottom:1px solid var(--line)}
 footer a{color:var(--fg)}
@@ -354,7 +357,7 @@ footer a{color:var(--fg)}
           <li><a href="zh-CN.html" hreflang="zh-Hans" lang="zh-CN" data-lang="zh-CN" aria-current="page">简体中文</a></li>
         </ul>
       </details>
-      <a class="btn-sm" href="https://github.com/neardws/MijiaBar/releases/latest" data-dl>下载</a>
+      <a class="btn-sm" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>下载</a>
     </div>
   </div>
 </header>
@@ -367,8 +370,8 @@ footer a{color:var(--fg)}
       <h1 class="rv" style="--i:2">你的米家，<br>就在菜单栏。</h1>
       <p class="hero-sub rv" style="--i:3">空调、灯、风扇、摄像机轻点即可控制，列表顶部还有一座像素风小屋，不用再去找手机。</p>
       <div class="cta rv" style="--i:4">
-        <a class="btn" href="https://github.com/neardws/MijiaBar/releases/latest" data-dl>下载 Mac 版</a>
-        <a class="more" href="https://github.com/neardws/MijiaBar">在 GitHub 上查看<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
+        <a class="btn" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>下载 Mac 版</a>
+        <a class="more" href="https://github.com/Beastry/MijiaBar">在 GitHub 上查看<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
       </div>
       <p class="fine rv" style="--i:5">免费开源<span class="dot" aria-hidden="true">·</span>macOS 14 或更高版本<span class="dot" aria-hidden="true">·</span>支持 Apple 芯片和 Intel</p>
       <p class="note-mac" data-not-mac hidden>MijiaBar 是一款 Mac 应用，请在 Mac 上打开本页面下载。</p>
@@ -567,7 +570,7 @@ footer a{color:var(--fg)}
           <div class="term-bar"><i></i><i></i><i></i><span class="t">安装说明</span>
             <button class="copy" type="button" data-copy="prompt" data-done="已复制"><svg class="cp" viewBox="0 0 14 14" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.8"/><path d="M9.5 2.6A1.6 1.6 0 007.9 1.5H3.1a1.6 1.6 0 00-1.6 1.6v4.8a1.6 1.6 0 001.1 1.5"/></svg><svg class="ok" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg><span>复制</span></button>
           </div>
-          <pre id="prompt">请阅读 <span class="u">https://raw.githubusercontent.com/<wbr>neardws/<wbr>MijiaBar/<wbr>main/<wbr>docs/<wbr>AGENT_SETUP.zh-CN.md</span> ，按其中的步骤把 MijiaBar 接入为你的 MCP 工具。
+          <pre id="prompt">请阅读 <span class="u">https://raw.githubusercontent.com/<wbr>Beastry/<wbr>MijiaBar/<wbr>main/<wbr>docs/<wbr>AGENT_SETUP.zh-CN.md</span> ，按其中的步骤把 MijiaBar 接入为你的 MCP 工具。
 CLI 路径：/<wbr>Applications/<wbr>MijiaBar.app/<wbr>Contents/<wbr>Resources/<wbr>bin/<wbr>mijiabar
 未经我同意，不要改变任何设备的状态。</pre>
           <p class="term-foot">这里假定 MijiaBar 装在「应用程序」里。填好你本机路径的同一段话，也可以在「设置 → Agent 接口」中复制。</p>
@@ -585,7 +588,7 @@ CLI 路径：/<wbr>Applications/<wbr>MijiaBar.app/<wbr>Contents/<wbr>Resources/<
           <div class="tools" role="group" aria-label="MCP 工具"><code>list_devices</code><code>get_device_state</code><code>set_property</code><code>run_action</code></div>
         </div>
       </div>
-      <p class="agent-more rv"><a class="more" href="https://github.com/neardws/MijiaBar/blob/main/docs/AGENT_SETUP.zh-CN.md">阅读安装指南<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a></p>
+      <p class="agent-more rv"><a class="more" href="https://github.com/Beastry/MijiaBar/blob/main/docs/AGENT_SETUP.zh-CN.md">阅读安装指南<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a></p>
     </div>
   </section>
 
@@ -614,7 +617,7 @@ CLI 路径：/<wbr>Applications/<wbr>MijiaBar.app/<wbr>Contents/<wbr>Resources/<
         <details><summary>我的账号信息会发到哪里？<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>登录通过扫码完成，无需输入密码。登录信息保存在 macOS 钥匙串中，只会发送给小米的服务器。</p></details>
         <details><summary>在中国大陆以外能用吗？<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>可以。登录时选择你的米家服务器即可：中国大陆、欧洲、美国、俄罗斯、新加坡或印度。</p></details>
         <details><summary>不在家的时候能用吗？<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>可以。Mac 不在家里的网络时，控制会通过小米云完成。摄像头直播需要连着家里的网络。</p></details>
-        <details><summary>我的设备能用吗？<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>大概率可以。没有专属页面的设备，也会根据 MIoT 规格生成控件。如果遇到问题，<a href="https://github.com/neardws/MijiaBar/issues">欢迎在 GitHub 上反馈</a>。</p></details>
+        <details><summary>我的设备能用吗？<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>大概率可以。没有专属页面的设备，也会根据 MIoT 规格生成控件。如果遇到问题，<a href="https://github.com/Beastry/MijiaBar/issues">欢迎在 GitHub 上反馈</a>。</p></details>
         <details><summary>怎么更新？<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"/></svg></summary><p>从 0.1.9 版起，MijiaBar 会自动检查更新，你也可以随时在设置里手动检查。如果你还在用 0.1.8 或更早的版本，请手动下载安装一次最新版。</p></details>
       </div>
     </div>
@@ -625,8 +628,8 @@ CLI 路径：/<wbr>Applications/<wbr>MijiaBar.app/<wbr>Contents/<wbr>Resources/<
       <img src="assets/icon.png" alt="" width="96" height="96" loading="lazy">
       <h2 class="h2">把家，放进菜单栏。</h2>
       <div class="cta">
-        <a class="btn" href="https://github.com/neardws/MijiaBar/releases/latest" data-dl>下载 Mac 版</a>
-        <a class="more" href="https://github.com/neardws/MijiaBar/releases">版本说明<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
+        <a class="btn" href="https://github.com/Beastry/MijiaBar/releases/latest" data-dl>下载 Mac 版</a>
+        <a class="more" href="https://github.com/Beastry/MijiaBar/releases">版本说明<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5l5 5.5-5 5.5"/></svg></a>
       </div>
       <p class="fine">版本 <span data-ver>0.1.16</span><span hidden><span class="dot" aria-hidden="true">·</span></span><span data-size hidden></span><span class="dot" aria-hidden="true">·</span>已通过 Apple 公证</p>
     </div>
@@ -638,11 +641,11 @@ CLI 路径：/<wbr>Applications/<wbr>MijiaBar.app/<wbr>Contents/<wbr>Resources/<
     <p class="disc">MijiaBar 是独立的开源项目，与小米公司无关，也未获其认可。小米和米家是其各自所有者的商标。</p>
     <div class="foot-row">
       <ul class="foot-links" role="list">
-        <li><a href="https://github.com/neardws/MijiaBar">GitHub</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/releases">所有版本</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/blob/main/docs/AGENT_SETUP.zh-CN.md">Agent 安装指南</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/issues">反馈问题</a></li>
-        <li><a href="https://github.com/neardws/MijiaBar/blob/main/LICENSE">GPL-3.0-only</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar">GitHub</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/releases">所有版本</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/blob/main/docs/AGENT_SETUP.zh-CN.md">Agent 安装指南</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/issues">反馈问题</a></li>
+        <li><a href="https://github.com/Beastry/MijiaBar/blob/main/LICENSE">GPL-3.0-only</a></li>
       </ul>
       <nav aria-label="语言"><ul class="foot-langs" role="list">
         <li><a href="./" hreflang="en" lang="en" data-lang="en">English</a></li>
@@ -684,7 +687,7 @@ CLI 路径：/<wbr>Applications/<wbr>MijiaBar.app/<wbr>Contents/<wbr>Resources/<
   }
   var cached;try{cached=JSON.parse(sessionStorage.getItem('mijiabar.release')||'null')}catch(e){}
   if(cached)applyRelease(cached);
-  else fetch('https://api.github.com/repos/neardws/MijiaBar/releases/latest').then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;var s={tag_name:j.tag_name,assets:(j.assets||[]).map(function(a){return{name:a.name,size:a.size,browser_download_url:a.browser_download_url}})};try{sessionStorage.setItem('mijiabar.release',JSON.stringify(s))}catch(e){}applyRelease(s)}).catch(function(){});
+  else fetch('https://api.github.com/repos/Beastry/MijiaBar/releases/latest').then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;var s={tag_name:j.tag_name,assets:(j.assets||[]).map(function(a){return{name:a.name,size:a.size,browser_download_url:a.browser_download_url}})};try{sessionStorage.setItem('mijiabar.release',JSON.stringify(s))}catch(e){}applyRelease(s)}).catch(function(){});
 
   // 复制安装说明
   var status=d.querySelector('[data-copy-status]');

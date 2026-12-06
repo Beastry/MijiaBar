@@ -193,8 +193,8 @@ struct SettingsView: View {
                     }
                     group(L("关于", "About")) {
                         row("MijiaBar") { Text(appVersion).foregroundStyle(.secondary) }
-                        Link("github.com/neardws/MijiaBar", destination: URL(string: "https://github.com/neardws/MijiaBar")!)
-                        Link(L("下载页", "Download site"), destination: URL(string: "https://www.neardws.com/MijiaBar/")!)
+                        Link("github.com/Beastry/MijiaBar", destination: URL(string: "https://github.com/Beastry/MijiaBar")!)
+                        Link(L("下载页", "Download site"), destination: URL(string: "https://beastry.app/mijiabar/")!)
                     }
                     // 退出放在最后，和「退出登录」同一种危险操作行
                     SettingsGroup {
@@ -236,11 +236,14 @@ struct SettingsGroup<Content: View>: View {
 struct SwitchRow: View {
     let title: String
     @Binding var isOn: Bool
+    @FocusState private var rowFocused: Bool
     var body: some View {
         Toggle(title, isOn: $isOn).toggleStyle(.switch).controlSize(.mini)
+            .focused($rowFocused).focusEffectDisabled()
             .labelsHidden()
             .frame(maxWidth: .infinity, alignment: .trailing)
             .overlay(alignment: .leading) { Text(title).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true) }
+            .keyboardFocusChrome(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous), focused: rowFocused)
     }
 }
 
@@ -262,6 +265,7 @@ struct ActionRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressable(0.98)).hoverHighlight()
+        .commonKeyboardChrome(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous), action: action)
     }
 }
 

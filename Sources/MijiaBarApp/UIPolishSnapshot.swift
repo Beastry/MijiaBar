@@ -29,8 +29,54 @@ extension Snapshot {
             render(UIPolishFocusTiles().padding(18).background(Theme.bg)
                 .environment(\.colorScheme, scheme).environment(\.forceFocusChrome, true),
                 output.appendingPathComponent("ui-polish-focus-tile\(focusSuffix).png"), size: CGSize(width: 360, height: 260))
+            render(UIPolishFocusList().padding(18).background(Theme.bg)
+                .environmentObject(model).environment(\.colorScheme, scheme).environment(\.forceFocusChrome, true),
+                output.appendingPathComponent("ui-polish-focus-list\(focusSuffix).png"), size: CGSize(width: 360, height: 320))
+            render(UIPolishFocusSettings().padding(18).background(Theme.bg)
+                .environment(\.colorScheme, scheme).environment(\.forceFocusChrome, true),
+                output.appendingPathComponent("ui-polish-focus-settings\(focusSuffix).png"), size: CGSize(width: 360, height: 260))
+            let loginModel = AppModel(mock: true)
+            loginModel.session = nil; loginModel.qrImage = nil; loginModel.loggingIn = false
+            render(LoginView().background(Theme.bg)
+                .environmentObject(loginModel).environment(\.colorScheme, scheme).environment(\.forceFocusChrome, true),
+                output.appendingPathComponent("ui-polish-focus-login\(focusSuffix).png"))
         }
         exit(0)
+    }
+}
+
+private struct UIPolishFocusList: View {
+    @EnvironmentObject var m: AppModel
+    @FocusState private var searchFocused: Bool
+    @State private var search = ""
+
+    var body: some View {
+        VStack(spacing: 16) {
+            DeviceSearchField(text: $search, focused: $searchFocused, submit: {})
+            if let device = m.devices.first(where: { $0.category == .light }) {
+                DeviceRow(device: device, focused: false)
+                DeviceRow(device: device, focused: false).disabled(true)
+            }
+            if let device = m.devices.first(where: { $0.category == .ac }) {
+                ACMiniCard(device: device).frame(width: 152)
+            }
+        }
+    }
+}
+
+private struct UIPolishFocusSettings: View {
+    @State private var isOn = true
+
+    var body: some View {
+        SettingsGroup {
+            VStack(spacing: 18) {
+                SwitchRow(title: L("每次写操作弹窗确认", "Confirm every write"), isOn: $isOn)
+                SwitchRow(title: L("设备离线", "Device offline"), isOn: .constant(false)).disabled(true)
+                ActionRow(title: L("重试", "Retry"), icon: "arrow.clockwise", action: {})
+                ActionRow(title: L("清除历史记录…", "Clear history…"), icon: "trash", destructive: true, action: {})
+                ActionRow(title: L("重试", "Retry"), icon: "arrow.clockwise", action: {}).disabled(true)
+            }
+        }
     }
 }
 

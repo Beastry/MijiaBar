@@ -4,19 +4,758 @@ import MijiaCore
 @testable import MijiaBarApp
 
 @Suite @MainActor struct TypeDetailTests {
+    @Test func petFeederDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d49" })
+        var state = try #require(model.states[device.did])
+        #expect(device.model == "mmgg.feeder.demo" && device.category == .petFeeder && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(!model.devices.contains { $0.homeId == "h1" && $0.category == .petFeeder })
+        #expect(device.icon == "pawprint" && zhCategory(device.category) == L("宠物喂食器", "Pet feeder"))
+        #expect(device.category.color == Color(red: 0.76, green: 0.52, blue: 0.36))
+        #expect(DeviceCategory.allCases.filter { $0 != .petFeeder }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .petFeeder) == .badge && HouseChipStyle.tint(.petFeeder) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:pet-feeder:0")
+        #expect(ArtGallery.rows.filter { $0.0 == "pet-feeder" }.count == 1)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> PetFeederArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = PetFeederDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.readingValue == "72" && detail.readingUnit == "%" && detail.readingCaption == L("剩余粮量", "Food remaining"))
+            #expect(detail.readouts[0].1 != nil && detail.readouts.dropFirst().allSatisfy { $0.1 == nil })
+            #expect(detail.writablePower == nil && detail.settings.isEmpty && detail.sliders.isEmpty)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: PetFeederDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: PetFeederArt.self))
+            #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: WaterDispenserArt.self) && !contains(shell, type: CookerArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> PetFeederArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: PetFeederArt.self))
+        #expect(!contains(idle, type: GenericArt.self) && !contains(idle, type: WaterDispenserArt.self) && !contains(idle, type: CookerArt.self))
+        func feederArt(_ value: Any) -> PetFeederArt? {
+            if let art = value as? PetFeederArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { feederArt($0.value) }.first
+        }
+        #expect(try #require(feederArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = PetFeederDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off"))
+        #expect(off.readingValue == "72")
+    }
+
+    @Test func petFeederUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "vendor.feeder.demo", isOnline: true)
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> PetFeederDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "pet-feeder", "properties": properties]]])
+            return PetFeederDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "food-level", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1], "unit": "percentage"],
+            ["iid": 3, "type": "next-feeding-time", "format": "string", "access": ["read"]],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 5, "type": "feeding-measure", "format": "uint8", "access": ["read", "write"], "value-range": [1, 10, 1]],
+            ["iid": 6, "type": "feeding-plan", "format": "string", "access": ["read"]],
+            ["iid": 7, "type": "status", "format": "uint8", "access": ["read"], "value-list": [["value": 0, "description": "Idle"]]]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(65), "2.3": .string("18:30"), "2.4": .int(0), "2.5": .int(3), "2.6": .string("08:00 / 18:30"), "2.7": .int(0)]
+        let full = detail(properties, values)
+        #expect(full.writablePower?.key == "2.1" && full.on)
+        #expect(full.readingValue == "65" && full.readingUnit == "%")
+        #expect(full.settings.map(\.name) == ["mode"] && full.sliders.map(\.name) == ["feeding-measure"])
+        #expect(full.readouts.prefix(5).allSatisfy { $0.1 != nil })
+        values.removeValue(forKey: "2.2")
+        #expect(detail(properties, values).readingValue == "18:30")
+        #expect(detail(properties, values).readingCaption == L("下次喂食", "Next meal"))
+        values["2.3"] = .null
+        #expect(detail(properties, values).readingValue == "08:00 / 18:30")
+        #expect(detail(properties, values).readingCaption == L("喂食计划", "Feeding schedule"))
+        values.removeValue(forKey: "2.6")
+        #expect(detail(properties, values).readingCaption == L("模式", "Mode"))
+        values.removeValue(forKey: "2.4")
+        #expect(detail(properties, values).readingValue == "3" && detail(properties, values).readingCaption == L("喂食份量", "Portion"))
+        let readOnly = properties.map { property -> [String: Any] in
+            var result = property; result["access"] = ["read"]; return result
+        }
+        #expect(detail(readOnly, values).writablePower == nil && detail(readOnly, values).settings.isEmpty && detail(readOnly, values).sliders.isEmpty)
+        let empty = detail([], [:])
+        #expect(empty.title == L("在线", "Online") && !empty.on && empty.readingValue == nil)
+        #expect(empty.power == nil && empty.writablePower == nil && empty.settings.isEmpty && empty.sliders.isEmpty)
+        #expect(empty.readouts.allSatisfy { $0.1 == nil })
+        let noSpec = PetFeederDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+        #expect(noSpec.reading == nil && noSpec.writablePower == nil && noSpec.sliders.isEmpty)
+        let enumFood = detail([["iid": 2, "type": "remaining-food", "format": "uint8", "access": ["read"],
+                               "value-list": [["value": 1, "description": "Low"]]]], ["2.2": .int(1)])
+        #expect(enumFood.readingValue == trValue("Low") && enumFood.readingUnit == "")
+        let portionOptions = detail([["iid": 5, "type": "portion", "format": "uint8", "access": ["read", "write"],
+                                    "value-list": [["value": 1, "description": "Small"]]]], ["2.5": .int(1)])
+        #expect(portionOptions.settings.map(\.name) == ["portion"] && portionOptions.sliders.isEmpty)
+    }
+
     @Test func dedicatedDemoDevicesAndArt() throws {
         let model = AppModel(mock: true)
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
-                                (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier")] {
+                                (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 36)
+        #expect(ArtGallery.rows.count == 47)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
+    }
+
+    @Test func microwaveDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d48" })
+        var state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.did == "d48" }.count == 1)
+        #expect(device.isOnline && device.model == "chunmi.microwaveoven.demo" && device.category == .microwave)
+        #expect(device.category.rawValue == "microwave" && device.form == nil && device.homeId == "h2")
+        #expect(device.roomName == L("厨房", "Kitchen") && device.icon == "microwave")
+        #expect(zhCategory(device.category) == L("微波炉", "Microwave"))
+        #expect(device.category.color == Color(red: 0.58, green: 0.46, blue: 0.28))
+        #expect(DeviceCategory.allCases.filter { $0 != .microwave }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .microwave) == .badge && HouseChipStyle.tint(.microwave) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:microwave-oven:0")
+        #expect(ArtGallery.rows.filter { $0.0 == "microwave" }.count == 1)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        let context = DC(device: device, state: state)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> MicrowaveArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = MicrowaveDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.reading == nil && detail.readingValue == context.text(context.p("mode")))
+            #expect(detail.readingUnit == "" && detail.readingCaption == L("模式", "Mode"))
+            #expect(detail.readouts[0].1 == L("模式", "Mode") + " " + (context.text(context.p("mode")) ?? ""))
+            #expect(detail.readouts[1].1 == L("剩余时间", "Remaining") + " 90" + L("秒", "s"))
+            #expect(detail.writablePower == nil && detail.settings.isEmpty && detail.sliders.isEmpty)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: MicrowaveDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: MicrowaveArt.self))
+            #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: OvenArt.self) && !contains(shell, type: CookerArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> MicrowaveArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: MicrowaveArt.self))
+        #expect(!contains(idle, type: GenericArt.self) && !contains(idle, type: OvenArt.self) && !contains(idle, type: CookerArt.self))
+        func microwaveArt(_ value: Any) -> MicrowaveArt? {
+            if let art = value as? MicrowaveArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { microwaveArt($0.value) }.first
+        }
+        #expect(try #require(microwaveArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = MicrowaveDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off"))
+        state.values.removeValue(forKey: "2.2")
+        let timeOnly = MicrowaveDetail(dc: DC(device: device, state: state))
+        #expect(timeOnly.readingValue == "90" && timeOnly.readingUnit == L("秒", "s") && timeOnly.readingCaption == L("剩余时间", "Remaining"))
+    }
+
+    @Test func microwaveUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "vendor.microwave.demo", isOnline: true)
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> MicrowaveDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "microwave-oven", "properties": properties]]])
+            return MicrowaveDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "temperature", "format": "uint16", "access": ["read"], "value-range": [0, 100, 1]],
+            ["iid": 3, "type": "target-temperature", "format": "uint16", "access": ["read", "write"], "value-range": [30, 100, 1]],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 5, "type": "remaining-time", "format": "uint16", "access": ["read"], "unit": "minutes"]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(60), "2.3": .int(80), "2.4": .int(0), "2.5": .int(2)]
+        let current = detail(properties, values)
+        #expect(current.readingValue == "60" && current.readingUnit == "°C" && current.readingCaption == L("温度", "Temperature"))
+        #expect(current.writablePower?.key == "2.1" && current.sliders.map(\.name) == ["target-temperature"] && current.settings.map(\.name) == ["mode"])
+        #expect(Mirror(reflecting: current.body).children.first { $0.label == "onPower" }?.value is () -> Void)
+        values["2.2"] = .null
+        let targetOnly = detail(properties, values)
+        #expect(targetOnly.readingValue == "80" && targetOnly.readingCaption == L("目标温度", "Target temperature"))
+        values.removeValue(forKey: "2.3")
+        let modeOnly = detail(properties, values)
+        #expect(modeOnly.readingValue == modeOnly.dc.text(modeOnly.mode) && modeOnly.readingUnit == "")
+        values.removeValue(forKey: "2.4")
+        let timeOnly = detail(properties, values)
+        #expect(timeOnly.readingValue == "2" && timeOnly.readingUnit == L("分钟", "min") && timeOnly.readouts[1].1 == L("剩余时间", "Remaining") + " 2" + L("分钟", "min"))
+        let readOnly = properties.map { property -> [String: Any] in
+            var property = property; property["access"] = ["read"]; return property
+        }
+        let noWrites = detail(readOnly, values)
+        #expect(noWrites.writablePower == nil && noWrites.settings.isEmpty && noWrites.sliders.isEmpty)
+        let absent = detail([], [:])
+        #expect(!absent.on && absent.title == L("在线", "Online") && absent.readingValue == nil)
+        #expect(absent.power == nil && absent.writablePower == nil && absent.settings.isEmpty && absent.sliders.isEmpty)
+        let status: [[String: Any]] = [["iid": 6, "type": "status", "format": "uint8", "access": ["read"],
+            "value-list": [["value": 0, "description": "Idle"], ["value": 1, "description": "Heating"], ["value": 2, "description": "Unknown"]]]]
+        let heating = detail(status, ["2.6": .int(1)])
+        #expect(heating.on && heating.title == L("已开启", "On") && heating.writablePower == nil)
+        let standby = detail(status, ["2.6": .int(0)])
+        #expect(!standby.on && standby.title == L("已关闭", "Off"))
+        let unknown = detail(status, ["2.6": .int(2)])
+        #expect(!unknown.on && unknown.title == L("在线", "Online"))
+        #expect(!detail(properties + status, ["2.1": .bool(true), "2.6": .int(0)]).on)
+        #expect(!detail(properties + status, ["2.1": .bool(false), "2.6": .int(1)]).on)
+    }
+
+    @Test func ovenDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d46" })
+        var state = try #require(model.states[device.did])
+        #expect(device.isOnline && device.model == "chunmi.oven.demo" && device.category == .oven)
+        #expect(device.category.rawValue == "oven" && device.form == nil && device.homeId == "h2")
+        #expect(device.roomName == L("厨房", "Kitchen"))
+        #expect(device.icon == "oven" && zhCategory(device.category) == L("烤箱", "Oven"))
+        #expect(device.category.color == Color(red: 0.64, green: 0.34, blue: 0.26))
+        #expect(DeviceCategory.allCases.filter { $0 != .oven }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .oven) == .badge && HouseChipStyle.tint(.oven) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:oven:0")
+        #expect(ArtGallery.rows.filter { $0.0 == "oven" }.count == 1)
+        let context = DC(device: device, state: state)
+        #expect(context.bool(context.p("on")) == true && context.num(context.p("temperature")) == 180)
+        #expect(context.num(context.p("target-temperature")) == 200 && context.num(context.p("left-time")) == 25)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> OvenArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = OvenDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.dc.num(detail.reading) == 180 && detail.readingCaption == L("温度", "Temperature"))
+            #expect(detail.readouts[0].1 == L("模式", "Mode") + " " + (context.text(context.p("mode")) ?? ""))
+            #expect(detail.readouts[1].1 == L("剩余时间", "Remaining") + " 25" + L("分钟", "min"))
+            #expect(detail.readouts[2].1 == L("目标温度", "Target temperature") + " 200°C")
+            #expect(detail.settings.map(\.name) == ["mode"] && detail.sliders.map(\.name) == ["target-temperature"])
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: OvenDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: OvenArt.self) && !contains(shell, type: GenericArt.self) && !contains(shell, type: CookerArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> OvenArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == true)
+            #expect(fields.first { $0.label == "onPower" }?.value is () -> Void)
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: OvenArt.self) && !contains(idle, type: GenericArt.self) && !contains(idle, type: CookerArt.self))
+        func ovenArt(_ value: Any) -> OvenArt? {
+            if let art = value as? OvenArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { ovenArt($0.value) }.first
+        }
+        #expect(try #require(ovenArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = OvenDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off"))
+        state.values.removeValue(forKey: "2.2")
+        let targetOnly = OvenDetail(dc: DC(device: device, state: state))
+        #expect(targetOnly.dc.num(targetOnly.reading) == 200 && targetOnly.readingCaption == L("目标温度", "Target temperature"))
+        state.values.removeValue(forKey: "2.3")
+        let modeOnly = OvenDetail(dc: DC(device: device, state: state))
+        #expect(modeOnly.reading == nil && modeOnly.dc.text(modeOnly.mode) == context.text(context.p("mode")))
+    }
+
+    @Test func wirelessSwitchDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d47" })
+        let state = try #require(model.states[device.did])
+        #expect(device.isOnline && device.category == .wirelessSwitch && device.category.rawValue == "wireless-switch")
+        #expect(device.model == "lumi.remote.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.icon == "button.programmable" && zhCategory(device.category) == L("无线开关", "Wireless switch"))
+        #expect(device.category.color == Color(red: 0.70, green: 0.42, blue: 0.48))
+        #expect(DeviceCategory.allCases.filter { $0 != .wirelessSwitch }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(device.icon != Device(did: "wired", name: "Demo", model: "lumi.switch.demo", isOnline: true).icon)
+        #expect(HouseCatalog.deviceClass(category: .wirelessSwitch) == .badge && HouseChipStyle.tint(.wirelessSwitch) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:wireless-switch:0" && model.powerInfo(device) == nil)
+        let context = DC(device: device, state: state)
+        #expect(context.p("on") == nil && context.num(context.p("battery-level")) == 86)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> WirelessSwitchArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = WirelessSwitchDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            #expect(detail.battery == L("电量", "Battery") + " 86%" && detail.writablePower == nil)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: WirelessSwitchDetail.self) && !contains(routed, type: DeviceCardView.self))
+            #expect(contains(detail.body, type: WirelessSwitchArt.self))
+            #expect(!contains(detail.body, type: GenericArt.self) && !contains(detail.body, type: WallSwitchArt.self))
+            #expect(!contains(detail.body, type: IRRemoteArt.self) && !contains(detail.body, type: PlugArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> WirelessSwitchArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+            let empty = WirelessSwitchDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+            #expect(empty.on == online && empty.battery == nil && empty.title == detail.title)
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: WirelessSwitchArt.self) && !contains(idle, type: GenericArt.self))
+    }
+
+    @Test func irRemoteDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d45" })
+        let state = try #require(model.states[device.did])
+        #expect(device.isOnline && device.category == .irRemote && device.category.rawValue == "ir-remote")
+        #expect(device.model == "chuangmi.remote.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.icon == "av.remote" && zhCategory(device.category) == L("万能遥控器", "IR remote"))
+        #expect(device.category.color == Color(red: 0.52, green: 0.38, blue: 0.66))
+        #expect(DeviceCategory.allCases.filter { $0 != .irRemote }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .irRemote) == .badge && HouseChipStyle.tint(.irRemote) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:remote-control:0" && model.powerInfo(device) == nil)
+        let context = DC(device: device, state: state)
+        #expect(context.p("on") == nil && context.num(context.p("battery-level")) == 88)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> IRRemoteArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = IRRemoteDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            #expect(detail.battery == L("电量", "Battery") + " 88%")
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: IRRemoteDetail.self) && !contains(routed, type: DeviceCardView.self))
+            #expect(contains(detail.body, type: IRRemoteArt.self))
+            #expect(!contains(detail.body, type: GenericArt.self) && !contains(detail.body, type: TVArt.self))
+            #expect(!contains(detail.body, type: SpeakerArt.self) && !contains(detail.body, type: CameraArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> IRRemoteArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+            let empty = IRRemoteDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+            #expect(empty.on == online && empty.battery == nil && empty.title == detail.title)
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: IRRemoteArt.self) && !contains(idle, type: GenericArt.self))
+    }
+
+    @Test func irRemoteRespectsExposedPowerState() {
+        var device = Device(did: "demo", name: "Demo", model: "vendor.ir.demo", isOnline: true)
+        let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "remote-control", "properties": [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read"]]
+        ]]]])
+        for online in [true, false] {
+            device.isOnline = online
+            for powered in [true, false] {
+                let detail = IRRemoteDetail(dc: DC(device: device, state: DeviceState(values: ["2.1": .bool(powered)], spec: spec, legacy: false, source: "cloud")))
+                #expect(detail.on == (online && powered) && detail.battery == nil)
+                #expect(detail.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            }
+        }
+    }
+
+    @Test func scaleDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d44" })
+        let state = try #require(model.states[device.did])
+        #expect(device.category == .scale && device.category.rawValue == "scale")
+        #expect(device.model == "yunmai.scales.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("浴室", "Bathroom"))
+        #expect(device.icon == "scalemass" && zhCategory(device.category) == L("体重秤", "Scale"))
+        #expect(device.category.color == Color(red: 0.42, green: 0.48, blue: 0.58))
+        #expect(DeviceCategory.allCases.filter { $0 != .scale }.allSatisfy { $0.color != device.category.color })
+        #expect(HouseCatalog.deviceClass(category: .scale) == .badge && HouseChipStyle.tint(.scale) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:scale:0" && model.powerInfo(device) == nil)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> ScaleArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = ScaleDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == L("最近读数", "Last reading"))
+            #expect(detail.reading?.name == "weight" && detail.dc.num(detail.reading) == 62.4 && detail.readingUnit == "kg")
+            #expect(detail.readout("bmi", "BMI", "") == "BMI 21.6")
+            #expect(detail.readout("body-fat", "Fat", "%") == "Fat 19.8%")
+            #expect(detail.dc.num(detail.dc.p("battery-level")) == 92 && detail.dc.text(detail.unit) == "kg")
+            #expect(detail.settings.map(\.name) == ["unit"] && detail.heartRateDetection == nil)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: ScaleDetail.self))
+            #expect(!contains(routed, type: DeviceCardView.self) && !contains(routed, type: SensorDetail.self))
+            #expect(contains(detail.body, type: ScaleArt.self))
+            #expect(!contains(detail.body, type: GenericArt.self) && !contains(detail.body, type: ThermoArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> ScaleArt)
+            #expect(art().on == online && art().reading == "62.4" && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        #expect(contains(offArt(device, tint: device.category.color), type: ScaleArt.self))
+    }
+
+    @Test func scaleFallbacksAndOptionalProperties() {
+        var device = Device(did: "demo", name: "Demo", model: "xiaomi.scale.v1", isOnline: true)
+        let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "scale", "properties": [
+            ["iid": 1, "type": "weight", "format": "float", "access": ["read"]],
+            ["iid": 2, "type": "bmi", "format": "float", "access": ["read"]],
+            ["iid": 3, "type": "muscle", "format": "float", "access": ["read"], "unit": "percentage"],
+            ["iid": 4, "type": "heart-rate", "format": "uint8", "access": ["read"]],
+            ["iid": 5, "type": "impedance", "format": "float", "access": ["read"]]
+        ]]]])
+        let state = DeviceState(values: ["2.2": .double(22.1), "2.3": .int(40), "2.4": .int(72), "2.5": .int(510)], spec: spec, legacy: false, source: "cloud")
+        let detail = ScaleDetail(dc: DC(device: device, state: state))
+        #expect(detail.reading?.name == "bmi" && detail.readingUnit == "")
+        #expect(detail.readout("muscle", "Muscle", "%") == "Muscle 40%")
+        #expect(detail.readout("heart-rate", "Heart", " bpm") == "Heart 72 bpm")
+        #expect(detail.readout("impedance", "Impedance", " Ω") == "Impedance 510 Ω")
+        #expect(detail.settings.isEmpty && detail.unit == nil)
+        for online in [true, false] {
+            device.isOnline = online
+            let empty = ScaleDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+            #expect(empty.reading == nil && empty.settings.isEmpty && empty.on == online)
+            #expect(empty.title == (online ? L("在线", "Online") : L("离线", "Offline")))
+            #expect(empty.readout("battery-level", "Battery", "%") == nil)
+        }
+        for access in [["read"], ["read", "write"]] {
+            let settingsSpec = DeviceSpec.parse(["services": [["iid": 2, "type": "scale", "properties": [
+                ["iid": 1, "type": "heart-rate-detection", "format": "bool", "access": access],
+                ["iid": 2, "type": "unit", "format": "uint8", "access": access]
+            ]]]])
+            let settings = ScaleDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: settingsSpec, legacy: false, source: "cloud")))
+            #expect(settings.heartRateDetection?.key == "2.1" && settings.unit?.key == "2.2")
+            #expect(settings.settings.map(\.name) == (access.contains("write") ? ["heart-rate-detection"] : []))
+        }
+    }
+
+    @Test func airMonitorDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d43" })
+        let state = try #require(model.states[device.did])
+        #expect(device.category == .airMonitor && device.category.rawValue == "air-monitor")
+        #expect(device.model == "cgllc.airmonitor.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.icon == "aqi.medium" && zhCategory(device.category) == L("空气检测仪", "Air monitor"))
+        #expect(device.category.color == Color(red: 0.32, green: 0.64, blue: 0.48))
+        #expect(HouseCatalog.deviceClass(category: device.category) == .badge)
+        #expect(HouseChipStyle.tint(device.category) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:air-monitor:0")
+        #expect(model.powerInfo(device) == nil)
+        let context = DC(device: device, state: state)
+        #expect(context.num(context.p("temperature")) == 24.6 && context.num(context.p("relative-humidity")) == 48)
+        #expect(context.num(context.p("co2-density")) == 620 && context.num(context.p("tvoc-density")) == 0.12)
+        #expect(context.num(context.p("battery-level")) == 86)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> AirMonitorArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = AirMonitorDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("监测中", "Monitoring") : L("离线", "Offline")))
+            #expect(detail.reading?.name == "pm2.5-density" && detail.readingUnit == "µg/m³")
+            #expect(detail.dc.num(detail.reading) == 12 && detail.screen == nil)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: AirMonitorDetail.self))
+            #expect(!contains(routed, type: DeviceCardView.self) && !contains(routed, type: AirPurifierDetail.self) && !contains(routed, type: SensorDetail.self))
+            #expect(contains(detail.body, type: AirMonitorArt.self))
+            #expect(!contains(detail.body, type: GenericArt.self) && !contains(detail.body, type: AirPurifierArt.self) && !contains(detail.body, type: ThermoArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> AirMonitorArt)
+            #expect(art().on == online && art().reading == "12" && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        #expect(contains(offArt(device, tint: device.category.color), type: AirMonitorArt.self))
+        let purifier = try #require(model.devices.first { $0.did == "d21" })
+        let sensor = try #require(model.devices.first { $0.did == "d6" })
+        #expect(purifier.category == .airPurifier && sensor.category == .sensor)
+        #expect(contains(TypeDetailView(device: purifier, state: try #require(model.states["d21"])).body, type: AirPurifierDetail.self))
+        #expect(contains(TypeDetailView(device: sensor, state: try #require(model.states["d6"])).body, type: SensorDetail.self))
+    }
+
+    @Test func airMonitorPrimaryReadingFallbacks() {
+        let device = Device(did: "demo", name: "Demo", model: "cgllc.airmonitor.demo", isOnline: true)
+        let names = ["pm2.5-density", "co2-density", "air-quality-index", "air-quality", "temperature"]
+        for index in names.indices {
+            let properties: [[String: Any]] = names[index...].enumerated().map { offset, name in
+                ["iid": offset + 1, "type": name, "format": "float", "access": ["read"]]
+            }
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "air-monitor", "properties": properties]]])
+            let detail = AirMonitorDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: spec, legacy: false, source: "cloud")))
+            #expect(detail.reading?.name == names[index])
+            #expect(detail.readingUnit == ["µg/m³", "ppm", "", "", "°C"][index])
+            #expect(primarySliderProp(detail.dc) == nil)
+        }
+    }
+
+    @Test func airMonitorOptionalScreenAndMissingSpec() {
+        let device = Device(did: "demo", name: "Demo", model: "cgllc.airmonitor.demo", isOnline: true)
+        let empty = AirMonitorDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+        #expect(empty.reading == nil && empty.screen == nil && empty.on)
+        #expect(empty.readout("temperature", L("温度", "Temperature"), "°C") == nil)
+        for access in [["read"], ["read", "write"]] {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "screen", "properties": [
+                ["iid": 1, "type": "on", "format": "bool", "access": access]
+            ]], ["iid": 3, "type": "air-monitor", "properties": [
+                ["iid": 1, "type": "pm10-density", "format": "float", "access": ["read"]]
+            ]]]])
+            for screenOn in [true, false] {
+                let state = DeviceState(values: ["2.1": .bool(screenOn), "3.1": .int(18)], spec: spec, legacy: false, source: "cloud")
+                let detail = AirMonitorDetail(dc: DC(device: device, state: state))
+                #expect(detail.screen?.key == "2.1" && detail.on == screenOn)
+                #expect(detail.title == L("监测中", "Monitoring"))
+                #expect(detail.readout("pm10-density", "PM10", " µg/m³") == "PM10 18 µg/m³")
+                let fields = Mirror(reflecting: detail.body).children
+                #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == nil)
+                #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+            }
+        }
+    }
+
+    @Test func waterDispenserDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        let device = try #require(model.devices.first { $0.did == "d42" })
+        #expect(device.category == .waterDispenser && device.category.rawValue == "water-dispenser")
+        #expect(device.model == "yunmi.ysj.demo" && device.form == nil)
+        #expect(device.name == L("饮水机", "Water dispenser"))
+        #expect(device.homeId == "h2" && device.roomName == L("厨房", "Kitchen"))
+        #expect(device.icon == "waterbottle" && zhCategory(device.category) == L("饮水机", "Water dispenser"))
+        #expect(device.category.color == Color(red: 0.20, green: 0.58, blue: 0.72))
+        #expect(HouseCatalog.deviceClass(category: device.category, model: device.model) == .badge)
+        #expect(HouseChipStyle.tint(device.category) == device.category.color)
+        var state = try #require(model.states[device.did])
+        let context = DC(device: device, state: state)
+        #expect(context.spec?.type == "urn:miot-spec-v2:device:water-dispenser:0")
+        let power = try #require(context.p("on", in: "water-dispenser"))
+        let target = try #require(context.p("target-temperature"))
+        #expect(model.powerInfo(device)?.key == power.key && context.bool(power) == true)
+        #expect(target.writable && target.range == [25, 95, 5] && context.num(target) == 45)
+        #expect(context.num(context.p("outlet-temperature")) == 45)
+        #expect(context.num(context.p("water-level")) == 75)
+        #expect(context.p("mode")?.writable == true && context.p("mode")?.options?.count == 2)
+        #expect(context.p("physical-controls-locked")?.writable == true && context.bool(context.p("physical-controls-locked")) == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> WaterDispenserArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for on in [true, false] {
+            state.values[power.key] = .bool(on)
+            let detail = WaterDispenserDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == on && detail.title == (on ? L("已开启", "On") : L("已关闭", "Off")))
+            #expect(detail.power == power && detail.writablePower == power && detail.target == target)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: WaterDispenserDetail.self))
+            #expect(!contains(routed, type: PurifierDetail.self) && !contains(routed, type: KettleDetail.self) && !contains(routed, type: WaterHeaterDetail.self) && !contains(routed, type: DeviceCardView.self))
+            #expect(contains(detail.body, type: WaterDispenserArt.self))
+            #expect(!contains(detail.body, type: PurifierArt.self) && !contains(detail.body, type: KettleArt.self) && !contains(detail.body, type: WaterHeaterArt.self) && !contains(detail.body, type: GenericArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> WaterDispenserArt)
+            #expect(art().on == on && art().tint == device.category.color)
+            #expect(fields.first { $0.label == "isOn" }?.value as? Bool == on)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == on)
+            #expect(fields.first { $0.label == "onPower" }?.value is () -> Void)
+            #expect(fields.first { $0.label == "subtitle" }?.value as? String == L("饮水机", "Water dispenser"))
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: WaterDispenserArt.self) && !contains(idle, type: PurifierArt.self) && !contains(idle, type: GenericArt.self))
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "water-dispenser" })
+        #expect(contains(gallery.1, type: WaterDispenserArt.self) && contains(gallery.2, type: WaterDispenserArt.self))
+        for suffix in ["on", "off"] {
+            #expect(AppResources.url("badge-water-dispenser-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-water-dispenser-" + suffix, "png") != nil)
+        }
+        state.spec = nil
+        let absent = WaterDispenserDetail(dc: DC(device: device, state: state))
+        #expect(absent.power == nil && absent.writablePower == nil && !absent.on)
+        #expect(absent.temperature == nil && absent.target == nil && absent.mode == nil && absent.childLock == nil)
+        #expect(absent.title == L("已关闭", "Off"))
+    }
+
+    @Test func waterDispenserOptionalAndReadOnlyProps() throws {
+        let model = AppModel(mock: true)
+        let device = try #require(model.devices.first { $0.did == "d42" })
+        var state = try #require(model.states[device.did])
+        state.spec = DeviceSpec.parse(["services": [["iid": 2, "type": "water-dispenser", "properties": [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read"]],
+            ["iid": 2, "type": "outlet-temperature", "format": "uint8", "access": ["read", "write"], "value-range": [25, 95, 5]],
+            ["iid": 5, "type": "child-lock", "format": "bool", "access": ["read", "write"]]
+        ]]]])
+        let detail = WaterDispenserDetail(dc: DC(device: device, state: state))
+        #expect(detail.on && detail.writablePower == nil)
+        #expect(detail.temperature?.writable == true && detail.temperature?.range == [25, 95, 5])
+        #expect(detail.target == nil && detail.mode == nil && detail.childLock?.name == "child-lock")
+        let fields = Mirror(reflecting: detail.body).children
+        #expect((fields.first { $0.label == "onPower" }?.value as? (() -> Void)) == nil)
+    }
+
+    @Test func bathHeaterDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        let device = try #require(model.devices.first { $0.did == "d41" })
+        #expect(device.category == .bathHeater && device.category.rawValue == "bath-heater")
+        #expect(device.model == "yeelink.bhf_light.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("浴室", "Bathroom"))
+        #expect(device.name == L("浴霸", "Bath heater") && device.icon == "fan.and.light.ceiling")
+        #expect(device.category.color == Color(red: 0.86, green: 0.42, blue: 0.35))
+        #expect(zhCategory(device.category) == L("浴霸", "Bath heater"))
+        #expect(HouseCatalog.deviceClass(category: .bathHeater) == .badge)
+        var state = try #require(model.states[device.did])
+        let context = DC(device: device, state: state)
+        #expect(context.spec?.type == "urn:miot-spec-v2:device:bath-heater:0")
+        let light = try #require(context.p("on", in: "light"))
+        let brightness = try #require(context.p("brightness", in: "light"))
+        let heating = try #require(context.p("heating", in: "ptc-bath-heater"))
+        let ventilation = try #require(context.p("ventilation", in: "ptc-bath-heater"))
+        for prop in [light, heating, ventilation] { #expect(prop.writable && prop.format == "bool") }
+        #expect(context.bool(light) == true && context.bool(heating) == true && context.bool(ventilation) == false)
+        #expect(model.powerInfo(device)?.key == light.key)
+        #expect(brightness.writable && brightness.format == "uint8" && brightness.range == [1, 100, 1])
+        #expect(context.num(brightness) == 80 && primarySliderProp(context)?.key == brightness.key)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> BathHeaterArt { return contains(art(), type: type) }
+            if let content = value as? () -> TupleView<(PropSlider?, HStack<TupleView<(PropTile?, PropTile?, PropTile?)>>)> { return contains(content(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for (lightOn, heatingOn, ventilationOn, title) in [
+            (true, true, true, L("加热中", "Heating")), (true, false, true, L("换气中", "Ventilating")),
+            (true, false, false, L("照明已开", "Light on")), (false, false, false, L("已关闭", "Off")),
+            (false, true, false, L("加热中", "Heating")), (false, false, true, L("换气中", "Ventilating"))] {
+            state.values[light.key] = .bool(lightOn); state.values[heating.key] = .bool(heatingOn); state.values[ventilation.key] = .bool(ventilationOn)
+            let detail = BathHeaterDetail(dc: DC(device: device, state: state))
+            #expect(detail.light == light && detail.power == light && detail.heating == heating && detail.ventilation == ventilation && detail.blow == nil)
+            #expect(detail.lightOn == lightOn && detail.on == (lightOn || heatingOn || ventilationOn) && detail.title == title)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: BathHeaterDetail.self))
+            #expect(!contains(routed, type: LightDetail.self) && !contains(routed, type: HeaterDetail.self) && !contains(routed, type: DeviceCardView.self))
+            #expect(contains(detail.body, type: BathHeaterArt.self) && contains(detail.body, type: PropSlider.self) && contains(detail.body, type: PropTile.self))
+            #expect(!contains(detail.body, type: BulbArt.self) && !contains(detail.body, type: HeaterArt.self) && !contains(detail.body, type: GenericArt.self))
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> BathHeaterArt)
+            #expect(art().on == detail.on)
+            #expect(fields.first { $0.label == "isOn" }?.value as? Bool == detail.on)
+            #expect(fields.first { $0.label == "powerOn" }?.value as? Bool == lightOn)
+            #expect(fields.first { $0.label == "title" }?.value as? String == title)
+            #expect(fields.first { $0.label == "subtitle" }?.value as? String == L("浴霸", "Bath heater"))
+        }
+        #expect(contains(offArt(device, tint: device.category.color), type: BathHeaterArt.self))
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "bath-heater" })
+        #expect(contains(gallery.1, type: BathHeaterArt.self) && contains(gallery.2, type: BathHeaterArt.self))
+        for suffix in ["on", "off"] {
+            #expect(AppResources.url("badge-bath-heater-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-bath-heater-" + suffix, "png") != nil)
+        }
+        state.spec = nil
+        let absent = BathHeaterDetail(dc: DC(device: device, state: state))
+        #expect(absent.light == nil && absent.power == nil && !absent.on && absent.title == L("已关闭", "Off"))
+        #expect(!contains(absent.body, type: PropSlider.self) && !contains(absent.body, type: PropTile.self))
+        for access in [["read"], ["read", "write"]] {
+            state.spec = DeviceSpec.parse(["services": [["iid": 2, "type": "ptc-bath-heater", "properties": [
+                ["iid": 1, "type": "on", "format": "bool", "access": access],
+                ["iid": 2, "type": "blow", "format": "bool", "access": access]]]]])
+            state.values = ["2.1": .bool(false), "2.2": .bool(true)]
+            let detail = BathHeaterDetail(dc: DC(device: device, state: state))
+            #expect(detail.on && detail.title == L("吹风中", "Blowing") && detail.blow != nil)
+            #expect((detail.power != nil) == access.contains("write"))
+            #expect(!contains(detail.body, type: PropSlider.self))
+            state.values["2.1"] = .bool(true)
+            #expect(BathHeaterDetail(dc: DC(device: device, state: state)).title == L("加热中", "Heating"))
+        }
+    }
+
+    @Test func gatewayDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        let device = try #require(model.devices.first { $0.did == "d40" })
+        #expect(device.category == .gateway && device.category.rawValue == "gateway")
+        #expect(device.model == "lumi.gateway.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.name == L("网关", "Gateway") && device.icon == "antenna.radiowaves.left.and.right")
+        #expect(device.category.color == Color(red: 0.35, green: 0.48, blue: 0.86))
+        #expect(zhCategory(device.category) == L("网关", "Gateway"))
+        #expect(HouseCatalog.deviceClass(category: .gateway) == .badge)
+        var state = try #require(model.states[device.did])
+        let context = DC(device: device, state: state)
+        #expect(context.spec?.type == "urn:miot-spec-v2:device:gateway:0")
+        let light = try #require(context.p("on", in: "light"))
+        let brightness = try #require(context.p("brightness", in: "light"))
+        #expect(light.writable && light.format == "bool" && context.bool(light) == true)
+        #expect(model.powerInfo(device)?.key == light.key)
+        #expect(brightness.writable && brightness.format == "uint8" && brightness.range == [1, 100, 1])
+        #expect(context.num(brightness) == 80 && primarySliderProp(context)?.key == brightness.key)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> GatewayArt { return contains(art(), type: type) }
+            if let content = value as? () -> TupleView<(PropSlider?, HStack<PropTile?>)> { return contains(content(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        func checkShell(_ shell: some View, on: Bool, hasPower: Bool) throws {
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> GatewayArt)
+            let handler = try #require(fields.first { $0.label == "onPower" }?.value)
+            #expect(fields.first { $0.label == "isOn" }?.value as? Bool == on)
+            #expect(art().on == on)
+            #expect(!Mirror(reflecting: handler).children.isEmpty == hasPower)
+            #expect(fields.first { $0.label == "subtitle" }?.value as? String == L("网关", "Gateway"))
+            #expect(fields.first { $0.label == "title" }?.value as? String == (on ? L("已开启", "On") : L("已关闭", "Off")))
+        }
+        for on in [true, false] {
+            state.values[light.key] = .bool(on)
+            let detail = GatewayDetail(dc: DC(device: device, state: state))
+            #expect(detail.light?.key == light.key && detail.power?.key == light.key && detail.on == on)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: GatewayDetail.self))
+            #expect(contains(detail.body, type: GatewayArt.self))
+            #expect(!contains(routed, type: DeviceCardView.self) && !contains(detail.body, type: GenericArt.self))
+            try checkShell(detail.body, on: on, hasPower: true)
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: GatewayArt.self) && !contains(idle, type: GenericArt.self))
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "gateway" })
+        #expect(contains(gallery.1, type: GatewayArt.self) && contains(gallery.2, type: GatewayArt.self))
+        for suffix in ["on", "off"] {
+            #expect(AppResources.url("badge-gateway-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-gateway-" + suffix, "png") != nil)
+        }
+        state.spec = nil
+        let absent = GatewayDetail(dc: DC(device: device, state: state))
+        #expect(absent.light == nil && absent.power == nil && primarySliderProp(absent.dc) == nil)
+        #expect(!contains(absent.body, type: PropSlider.self) && !contains(absent.body, type: PropTile.self))
+        try checkShell(absent.body, on: false, hasPower: false)
+        for access in [["read"], ["read", "write"]] {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "light", "properties": [
+                ["iid": 1, "type": "on", "format": "bool", "access": access],
+                ["iid": 2, "type": "brightness", "format": "uint8", "access": access, "value-range": [1, 100, 1]]
+            ]]]])
+            let detail = GatewayDetail(dc: DC(device: device, state: DeviceState(values: ["2.1": .bool(true)], spec: spec, legacy: false, source: "cloud")))
+            #expect((primarySliderProp(detail.dc) != nil) == access.contains("write"))
+            #expect(contains(detail.body, type: PropSlider.self) == access.contains("write"))
+            try checkShell(detail.body, on: true, hasPower: access.contains("write"))
+        }
+        let powerOnly = DeviceSpec.parse(["services": [["iid": 2, "type": "gateway", "properties": [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]]
+        ]]]])
+        let detail = GatewayDetail(dc: DC(device: device, state: DeviceState(values: ["2.1": .bool(true)], spec: powerOnly, legacy: false, source: "cloud")))
+        #expect(detail.light?.key == "2.1" && primarySliderProp(detail.dc) == nil)
+        #expect(!contains(detail.body, type: PropSlider.self) && !contains(detail.body, type: PropTile.self))
+        try checkShell(detail.body, on: true, hasPower: true)
     }
 
     @Test func clockDemoRoutingAndProps() throws {
@@ -505,6 +1244,144 @@ import MijiaCore
         generic.model = "vendor.sensor.demo"
         #expect(generic.form == nil)
         #expect(contains(SensorDetail(dc: DC(device: generic, state: state)).body, type: SmokeSensorDetail.self))
+    }
+
+    @Test func gasDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        let device = try #require(model.devices.first { $0.did == "d39" })
+        #expect(device.category == .sensor && device.form == .gas)
+        #expect(device.model == "lumi.sensor_natgas.demo" && device.icon == "flame")
+        #expect(device.homeId == "h2" && device.roomName == L("厨房", "Kitchen"))
+        #expect(device.name == L("燃气传感器", "Gas sensor") && device.isOnline)
+        #expect(device.category.color == Color.mint)
+        #expect(zhCategory(device.category) == L("传感器", "Sensor"))
+        #expect(HouseCatalog.deviceClass(category: device.category) == .badge)
+        let state = try #require(model.states[device.did])
+        let context = DC(device: device, state: state)
+        #expect(context.spec?.type == "urn:miot-spec-v2:device:gas-sensor:0")
+        let leakage = try #require(context.p("gas-leakage", in: "gas-sensor"))
+        let concentration = try #require(context.p("gas-concentration", in: "gas-sensor"))
+        let battery = try #require(context.p("battery-level", in: "battery"))
+        #expect(leakage.readable && !leakage.writable && leakage.format == "bool" && leakage.access.contains("notify"))
+        #expect(concentration.readable && !concentration.writable && concentration.format == "float" && concentration.access.contains("notify"))
+        #expect(concentration.range == [0, 100, 1] && concentration.unit == "percentage")
+        #expect(battery.readable && !battery.writable && battery.range == [0, 100, 1] && battery.unit == "percentage")
+        #expect(context.bool(leakage) == false && context.num(concentration) == 1 && context.num(battery) == 96)
+        #expect(!Recorder.shared.series(device.did, "gas").samples.isEmpty)
+        #expect(CardModel.primaryNames[.sensor]?.contains("gas-leakage") == true)
+        #expect(CardModel.primaryNames[.sensor]?.contains("gas-concentration") == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> GasArt { return contains(art(), type: type) }
+            if let content = value as? () -> TupleView<(BigValue?, ReadoutRow, SensorHistoryCard)> { return contains(content(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        let detail = GasSensorDetail(dc: context).body
+        let shell = try #require(detail as? TypeShell<GasArt, TupleView<(BigValue?, ReadoutRow, SensorHistoryCard)>>)
+        #expect(shell.content().value.0?.unit == "%")
+        #expect(contains(detail, type: BigValue.self))
+        let lel = SpecProperty(siid: 2, iid: 2, type: concentration.type, description: concentration.description, format: "float", access: ["read", "notify"], unit: nil, range: [0, 100, 1], options: nil)
+        var lelState = state
+        lelState.spec = DeviceSpec(type: "gas-sensor", description: "", services: [SpecService(iid: 2, type: "gas-sensor", description: "", properties: [lel], actions: [])])
+        let lelShell = try #require(GasSensorDetail(dc: DC(device: device, state: lelState)).body as? TypeShell<GasArt, TupleView<(BigValue?, ReadoutRow, SensorHistoryCard)>>)
+        #expect(lelShell.content().value.0?.unit == "%LEL")
+        let routed = TypeDetailView(device: device, state: state).body
+        #expect(contains(routed, type: SensorDetail.self) && !contains(routed, type: DeviceCardView.self))
+        for online in [true, false] {
+            for alarm: Bool? in [false, true, nil] {
+                var changed = device, changedState = state
+                changed.isOnline = online
+                changedState.values[leakage.key] = alarm.map { .bool($0) } ?? .null
+                let changedContext = DC(device: changed, state: changedState)
+                let sensor = SensorDetail(dc: changedContext).body
+                #expect(contains(sensor, type: GasSensorDetail.self))
+                #expect(!contains(sensor, type: SmokeSensorDetail.self) && !contains(sensor, type: MotionSensorDetail.self))
+                let shell = GasSensorDetail(dc: changedContext).body
+                let fields = Mirror(reflecting: shell).children
+                let art = try #require(fields.first { $0.label == "art" }?.value as? () -> GasArt)
+                #expect(art().on == online && art().alarm == alarm)
+                #expect(art().tint == (alarm == true ? Color.orange : Color.mint))
+                #expect(fields.first { $0.label == "title" }?.value as? String == (!online ? L("离线", "Offline") : alarm.map { $0 ? L("检测到燃气", "Gas detected") : L("无燃气泄漏", "No gas leak") } ?? L("在线", "Online")))
+                #expect(fields.first { $0.label == "subtitle" }?.value as? String == L("燃气传感器", "Gas sensor"))
+                #expect(contains(shell, type: GasArt.self))
+                #expect(!contains(shell, type: SmokeArt.self) && !contains(shell, type: MotionSensorArt.self))
+                #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: ThermoArt.self))
+                let gasMetric = Recorder.metrics(changed, changedState).first { $0.name == "gas" }
+                #expect(gasMetric?.value == alarm.map { $0 ? 1.0 : 0.0 })
+            }
+        }
+        let idle = offArt(device, tint: .mint)
+        #expect(contains(idle, type: GasArt.self) && !contains(idle, type: ThermoArt.self))
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "gas" })
+        #expect(contains(gallery.1, type: GasArt.self) && contains(gallery.2, type: GasArt.self))
+        for suffix in ["on", "off"] {
+            #expect(AppResources.url("badge-sensor-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-sensor-" + suffix, "png") != nil)
+        }
+        for name in ["lumi.sensor_natgas.v1", "lumi.sensor_gas.mcn02", "jiaoyan.gas.t1", "LUMI.SENSOR_NATGAS.DEMO"] {
+            var variant = device
+            variant.model = name
+            #expect(variant.category == .sensor && variant.form == .gas && variant.icon == "flame")
+            let missing = DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")
+            #expect(contains(SensorDetail(dc: DC(device: variant, state: missing)).body, type: GasSensorDetail.self))
+        }
+        for name in ["xiaomi.gasheater.gas.demo", "xiaomi.waterheater.gas.demo", "xiaomi.water_heater.gas.demo"] {
+            var heater = device
+            heater.model = name
+            #expect(heater.category == .waterHeater && heater.form != .gas)
+        }
+        for (name, form) in [("lumi.sensor_motion.demo", DeviceForm.motion), ("lumi.sensor_magnet.aq2", .contact), ("lumi.flood.agl02", .leak)] {
+            var variant = device
+            variant.model = name
+            #expect(variant.category == .sensor && variant.form == form)
+        }
+        var thermometer = device
+        thermometer.model = "miaomiaoce.sensor_ht.t2"
+        #expect(thermometer.category == .sensor && thermometer.form == nil)
+        var generic = device
+        generic.model = "vendor.sensor.demo"
+        #expect(generic.form == nil)
+        #expect(contains(SensorDetail(dc: DC(device: generic, state: state)).body, type: GasSensorDetail.self))
+        var concentrationOnly = state
+        concentrationOnly.spec = DeviceSpec(type: "", description: "", services: [SpecService(iid: 2, type: "gas-sensor", description: "", properties: [concentration], actions: [])])
+        concentrationOnly.values[concentration.key] = .double(100)
+        #expect(DC(device: generic, state: concentrationOnly).gasAlarm == nil)
+        #expect(contains(SensorDetail(dc: DC(device: generic, state: concentrationOnly)).body, type: GasSensorDetail.self))
+        var smoke = device
+        smoke.model = "lumi.sensor_smoke_gas.demo"
+        #expect(smoke.form == .smoke)
+        #expect(contains(SensorDetail(dc: DC(device: smoke, state: state)).body, type: SmokeSensorDetail.self))
+    }
+
+    @Test func gasStatusAlarmMapping() throws {
+        let model = AppModel(mock: true)
+        let device = try #require(model.devices.first { $0.did == "d39" })
+        let options = ["预热", "监测正常", "自检", "传感器寿命到期", "设备故障", "天然气泄漏报警"].enumerated().map { ValueOption(value: $0.offset, description: $0.element) }
+        let status = SpecProperty(siid: 2, iid: 3, type: "status", description: "", format: "uint8", access: ["read", "notify"], unit: nil, range: nil, options: options)
+        func spec(service: String, properties: [SpecProperty]) -> DeviceSpec {
+            DeviceSpec(type: "gas-sensor", description: "", services: [SpecService(iid: 2, type: service, description: "", properties: properties, actions: [])])
+        }
+        var state = DeviceState(values: [:], spec: spec(service: "gas-sensor", properties: [status]), legacy: false, source: "cloud")
+        #expect(DC(device: device, state: state).gasAlarm == nil)
+        for value in 0...5 {
+            state.values[status.key] = .int(value)
+            #expect(DC(device: device, state: state).gasAlarm == (value == 5))
+            #expect(Recorder.metrics(device, state).first { $0.name == "gas" }?.value == (value == 5 ? 1 : 0))
+            let fields = Mirror(reflecting: GasSensorDetail(dc: DC(device: device, state: state)).body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> GasArt)
+            #expect(art().alarm == (value == 5))
+        }
+        state.spec = spec(service: "unrelated-service", properties: [status])
+        #expect(DC(device: device, state: state).gasAlarm == nil)
+        let unknownStatus = SpecProperty(siid: 2, iid: 3, type: "status", description: "", format: "uint8", access: ["read"], unit: nil, range: nil, options: nil)
+        state.spec = spec(service: "gas-sensor", properties: [unknownStatus])
+        #expect(DC(device: device, state: state).gasAlarm == nil)
+        let demoState = try #require(model.states[device.did])
+        let leakage = try #require(DC(device: device, state: demoState).p("gas-leakage"))
+        state.spec = spec(service: "gas-sensor", properties: [status, leakage])
+        state.values[leakage.key] = .bool(false)
+        #expect(DC(device: device, state: state).gasAlarm == false)
+        state.values[leakage.key] = .null
+        #expect(DC(device: device, state: state).gasAlarm == nil)
     }
 
     @Test func motionDemoRoutingAndProps() throws {

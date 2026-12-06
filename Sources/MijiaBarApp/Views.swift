@@ -58,6 +58,7 @@ struct RootView: View {
 
 struct LoginView: View {
     @EnvironmentObject var m: AppModel
+    @FocusState private var regionFocused: Bool
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 8)
@@ -77,10 +78,12 @@ struct LoginView: View {
                 Picker("", selection: Binding(get: { m.prefs.region }, set: { m.setRegion($0) })) {
                     ForEach(xiaomiRegions, id: \.id) { Text($0.name).tag($0.id) }
                 }.labelsHidden().fixedSize()
+                    .focusable().focused($regionFocused).focusEffectDisabled()
             }
             .font(.system(size: Theme.TypeSize.body))
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous).fill(Theme.card))
+            .keyboardFocusChrome(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous), focused: regionFocused)
             HStack {
                 footerButton(L("刷新二维码", "Refresh"), icon: "arrow.clockwise") { m.startLogin() }
                 Spacer()
@@ -105,7 +108,9 @@ struct LoginView: View {
             } else if m.loggingIn {
                 ProgressView().controlSize(.large).colorScheme(.light).transition(.opacity)
             } else {
-                Button(L("获取二维码", "Get QR code")) { m.startLogin() }.colorScheme(.light).transition(.opacity)
+                Button(L("获取二维码", "Get QR code")) { m.startLogin() }
+                    .commonKeyboardChrome(RoundedRectangle(cornerRadius: Theme.Radius.sm)) { m.startLogin() }
+                    .colorScheme(.light).transition(.opacity)
             }
         }
         .frame(width: 220, height: 220)
@@ -121,6 +126,7 @@ struct LoginView: View {
                 .padding(.horizontal, 8).padding(.vertical, 5).contentShape(Rectangle())
         }
         .buttonStyle(.pressable).hoverHighlight()
+        .commonKeyboardChrome(RoundedRectangle(cornerRadius: Theme.Radius.sm)) { action() }
     }
 }
 
@@ -146,8 +152,34 @@ struct ScanLine: View {
 
 // MARK: - 设备列表
 
+struct DeviceSearchField: View {
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+    let submit: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm)
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(focused.wrappedValue ? AnyShapeStyle(Theme.cool) : AnyShapeStyle(.secondary))
+            TextField(L("搜索设备、房间、型号", "Search devices, rooms, models"), text: $text)
+                .textFieldStyle(.plain).focused(focused).focusEffectDisabled()
+                .onSubmit { withoutAnimation(submit) }
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.pressable(0.9)).foregroundStyle(.secondary)
+                    .commonKeyboardChrome(Circle()) { text = "" }
+                    .transition(.pop(0.9))
+            }
+        }
+        .font(.system(size: Theme.TypeSize.body)).padding(.horizontal, 9).padding(.vertical, 6)
+        .background(shape.fill(Theme.card)).overlay(shape.stroke(Theme.stroke))
+        .keyboardFocusChrome(shape, focused: focused.wrappedValue)
+    }
+}
+
 struct DeviceListView: View {
     @EnvironmentObject var m: AppModel
+    @FocusState private var listFocused: Bool
     @FocusState private var searchFocused: Bool
     @State private var cursor = -1
 
@@ -161,21 +193,12 @@ struct DeviceListView: View {
                 // 搜索、调整顺序时把空间留给列表
                 if m.prefs.showHouse != false && m.search.isEmpty && !m.editingOrder { HouseListEmbed().transition(.opacity) }
                 SummaryBar()
+                    .keyboardFocusChrome(RoundedRectangle(cornerRadius: Theme.Radius.sm), focused: listFocused)
+                    .focusable().focused($listFocused).focusEffectDisabled()
             }.padding(.horizontal, 14).padding(.top, 12)
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(searchFocused ? AnyShapeStyle(Theme.cool) : AnyShapeStyle(.secondary))
-                TextField(L("搜索设备、房间、型号", "Search devices, rooms, models"), text: $m.search)
-                    .textFieldStyle(.plain).focused($searchFocused)
-                    .onSubmit { searchFocused = false; cursor = 0 }
-                if !m.search.isEmpty {
-                    Button { m.search = "" } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.pressable(0.9)).foregroundStyle(.secondary)
-                        .transition(.pop(0.9))
-                }
+            DeviceSearchField(text: $m.search, focused: $searchFocused) {
+                searchFocused = false; cursor = 0; listFocused = true
             }
-            .font(.system(size: Theme.TypeSize.body)).padding(.horizontal, 9).padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm).fill(Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm).stroke(searchFocused ? Theme.cool.opacity(0.55) : Theme.stroke))
-            .animation(Motion.snappy, value: searchFocused)
             .padding(.horizontal, 14)
 
             if m.devices.isEmpty {
@@ -195,8 +218,7 @@ struct DeviceListView: View {
                                 SectionTitle(L("收藏", "Favorites"))
                                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                                     ForEach(favACs) { d in
-                                        ACMiniCard(device: d, section: Prefs.favoritesKey).transition(.pop(0.97)).onTapGesture { m.open(d) }
-                                            .accessibilityAddTraits(.isButton).accessibilityAction { m.open(d) }
+                                        ACMiniCard(device: d, section: Prefs.favoritesKey).transition(.pop(0.97))
                                     }
                                 }.padding(.bottom, 4)
                             }
@@ -206,11 +228,9 @@ struct DeviceListView: View {
                                         SectionTitle(sec.title).contextMenu { if sec.id != "fav" { RoomMenu(key: sec.key) } else { OrderModeButton() } }
                                     }
                                     ForEach(sec.id == "fav" ? sec.devices.filter { $0.category != .ac } : sec.devices) { d in
-                                        DeviceRow(device: d, focused: flat.indices.contains(cursor) && flat[cursor] == d.did, section: sec.key)
+                                        DeviceRow(device: d, focused: listFocused && flat.indices.contains(cursor) && flat[cursor] == d.did, section: sec.key)
                                             .transition(.pop(0.97, anchor: .top))
                                             .id(d.did)
-                                            .onTapGesture { m.open(d) }
-                                            .accessibilityAddTraits(.isButton).accessibilityAction { m.open(d) }
                                     }
                                 }
                             }
@@ -225,17 +245,16 @@ struct DeviceListView: View {
                 }
             }
         }
-        .focusable()
-        .focusEffectDisabled()
+        .defaultFocus($listFocused, true)
         .animation(Motion.smooth, value: m.editingOrder)
         // 回到列表时，补读两分钟没更新过的状态（详情页之外没有别的地方会刷新灯、风扇这类设备）
         .task { await m.refreshStates(maxAge: 120) }
         .onKeyPress(.escape) { if m.editingOrder { m.editingOrder = false; return .handled }; return .ignored }
-        .onKeyPress(.downArrow) { cursor = min(cursor + 1, max(flat.count - 1, 0)); return .handled }
-        .onKeyPress(.upArrow) { cursor = max(cursor - 1, 0); return .handled }
-        .onKeyPress(.return) { if flat.indices.contains(cursor), let d = m.device(flat[cursor]) { m.open(d, animated: false) }; return .handled }
-        .onKeyPress(.space) { if !searchFocused, flat.indices.contains(cursor), let d = m.device(flat[cursor]) { withoutAnimation { m.toggle(d) }; return .handled }; return .ignored }
-        .onKeyPress(KeyEquivalent("/")) { searchFocused = true; return .handled }
+        .onKeyPress(.downArrow) { guard listFocused else { return .ignored }; cursor = min(cursor + 1, max(flat.count - 1, 0)); return .handled }
+        .onKeyPress(.upArrow) { guard listFocused else { return .ignored }; cursor = max(cursor - 1, 0); return .handled }
+        .onKeyPress(.return) { guard listFocused else { return .ignored }; if flat.indices.contains(cursor), let d = m.device(flat[cursor]) { m.open(d, animated: false) }; return .handled }
+        .onKeyPress(.space) { if listFocused, flat.indices.contains(cursor), let d = m.device(flat[cursor]) { withoutAnimation { m.toggle(d) }; return .handled }; return .ignored }
+        .onKeyPress(KeyEquivalent("/")) { guard !searchFocused else { return .ignored }; searchFocused = true; return .handled }
     }
 
     var header: some View {
@@ -420,6 +439,9 @@ struct DeviceRow: View {
         .background(RoundedRectangle(cornerRadius: Theme.Radius.sm).fill(focused ? Theme.hover : hover ? Theme.card : .clear))
         .opacity(device.isOnline ? 1 : 0.55)
         .contentShape(Rectangle())
+        .commonKeyboardChrome(RoundedRectangle(cornerRadius: Theme.Radius.sm)) { m.open(device, animated: false) }
+        .onTapGesture { m.open(device) }
+        .accessibilityAddTraits(.isButton).accessibilityAction { m.open(device) }
         .onHover { h in withAnimation(Motion.snappy) { hover = h } }
         .animation(Motion.smooth, value: on)
         .animation(Motion.smooth, value: m.isFavorite(device))
@@ -465,6 +487,9 @@ struct ACMiniCard: View {
         .background(RoundedRectangle(cornerRadius: Theme.Radius.md).fill(LinearGradient(colors: [tint.opacity(on ? 0.18 : 0.05), tint.opacity(on ? 0.06 : 0.02)], startPoint: .topLeading, endPoint: .bottomTrailing)))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md).stroke(hover ? tint.opacity(0.5) : Theme.stroke))
         .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.md))
+        .commonKeyboardChrome(RoundedRectangle(cornerRadius: Theme.Radius.md)) { m.open(device, animated: false) }
+        .onTapGesture { m.open(device) }
+        .accessibilityAddTraits(.isButton).accessibilityAction { m.open(device) }
         .onHover { h in withAnimation(Motion.snappy) { hover = h } }
         .animation(Motion.smooth, value: on)
         .animation(Motion.snappy, value: ac?.target)

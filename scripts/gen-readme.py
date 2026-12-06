@@ -5,7 +5,7 @@ import sys
 import re
 files={'en':'README.md','zh-Hans':'README.zh-CN.md','zh-Hant':'README.zh-TW.md'}
 names={'en':'English','zh-Hans':'简体中文','zh-Hant':'繁體中文'}
-R='neardws/MijiaBar'
+R='Beastry/MijiaBar'
 badges=f'''<p align="center">
   <a href="https://github.com/{R}/releases/latest"><img src="https://img.shields.io/github/v/release/{R}?label=release&color=blue" alt="Release"></a>
   <a href="https://github.com/{R}/releases"><img src="https://img.shields.io/github/downloads/{R}/total?color=brightgreen" alt="Downloads"></a>
@@ -25,14 +25,14 @@ feat=["**QR sign-in** — scan with the Mi Home app, no password. Mainland China
 "**Automatic device list** — all homes, rooms and shared devices with online state. Offline and long-unused devices are hidden by default.",
 "**House cutaway** — pixel-art isometric home at the top of the list: composed layouts draw room fixtures and appliances; tap them to toggle matched devices. Lighting stays local to each fixture, day/night art follows local time, and **Enlarge** opens a dedicated House window.",
 "**House pets** — up to three customizable pixel cats and dogs; choose a palette or generate one from a photo analyzed only on your Mac.",
-"**A page designed for each device type** — air conditioner, fan, light, plug, TV, speaker, camera, printer, kitchen appliances, water purifier, humidifier, vacuum, fridge, washer, water heater, curtain, air purifier, heater, dehumidifier and sensors, each with its own skeuomorphic illustration.",
+"**A page designed for each device type** — air conditioner, fan, light, plug, TV, speaker, camera, printer, kitchen appliances, water purifier, water dispenser, humidifier, vacuum, fridge, washer, water heater, curtain, air purifier, heater, dehumidifier and sensors, each with its own skeuomorphic illustration.",
 "**Restrained motion** — fast, non-bouncy springs (< 300 ms); fan blades spin with speed, the TV screen glows, heaters radiate; the power button ripples; sliders track 1:1, snap and tick the trackpad. Reduce Motion is respected.",
 "**Keyboard first** — `↑/↓` select, `↩` open, `Space` power, `←/→` adjust the main slider, `/` search, `Esc` back, `⌘Q` quit.",
 "**Light & dark** — follows the system appearance using semantic colors.",
 "**3 UI languages** — English, 简体中文, 繁體中文 (Taiwan wording); region-aware defaults.",
 "**Agent interface** — `mijiabar` CLI and a stdio MCP server, read-only by default, with allowlist / full access and optional confirmation dialogs.",
 "**Two control paths** — Xiaomi cloud MIoT RPC with LAN miIO fallback; AC partners (`lumi.acpartner.*`) use legacy LAN commands."],
-inst=["Download `MijiaBar-x.y.z.dmg` from [Releases](https://github.com/neardws/MijiaBar/releases/latest), drag MijiaBar into Applications and open it. Release DMGs are Developer ID signed and notarized by Apple.",
+inst=[f"Download `MijiaBar-x.y.z.dmg` from [Releases](https://github.com/{R}/releases/latest), drag MijiaBar into Applications and open it. Release DMGs are Developer ID signed and notarized by Apple.",
 "The first time you control a device, allow the **Local Network** permission (needed for LAN control)."],
 inst_note="CI `*-unsigned.dmg` builds and your own local builds are ad-hoc signed; run `xattr -dr com.apple.quarantine /Applications/MijiaBar.app` before first launch.",
 req="Requires macOS 14 or later, Apple silicon or Intel.",
@@ -42,10 +42,10 @@ perm_h="Permissions", perm=[("Off","Agents can do nothing"),("Read (default)","L
 confirm="With **Confirm every write** on, every change an agent makes shows a macOS dialog that you must approve.",
 cli_h="CLI", perm_head=("Mode","What agents can do"),
 tools="MCP tools: `list_devices`, `get_device_state`, `set_property`, `run_action`, plus `get_house*` / `set_house*` tools that only rearrange the house and never control a device ([docs/HOUSE.md](docs/HOUSE.md)).",
-links=[("Website","https://www.neardws.com/MijiaBar/"),("Download","https://github.com/neardws/MijiaBar/releases/latest"),("Agent setup guide","docs/AGENT_SETUP.md"),("House config","docs/HOUSE.md")],
+links=[("Website","https://beastry.app/mijiabar/"),("Download",f"https://github.com/{R}/releases/latest"),("Agent setup guide","docs/AGENT_SETUP.md"),("House config","docs/HOUSE.md")],
 alt=dict(demo="Animated demo of the air conditioner card",list="Device list",ac_cool="Air conditioner card, cooling",fan="Fan card",list_dark="Device list in dark mode",ac_heat="Air conditioner card, heating, in dark mode",light_dark="Light card in dark mode",plug="Smart plug card",agent="Agent interface settings",login="QR sign-in screen",camera="Camera live view",doorbell="Doorbell live view in dark mode"),
 build_note="Project layout: `Sources/MijiaCore` (cloud API, QR login, miIO, MIoT spec), `Sources/MijiaBarApp` (SwiftUI app), `Sources/mijiabar` (CLI + MCP). Translations live in `i18n/*.tsv`; run `scripts/gen-i18n.py` after editing. Contributor notes are in [AGENTS.md](AGENTS.md), the design guide in [docs/DESIGN.md](docs/DESIGN.md).",
-credits="Motion design contributed by [@skyswordw](https://github.com/skyswordw) ([#1](https://github.com/neardws/MijiaBar/pull/1)). Protocol details from [python-miio](https://github.com/rytilahti/python-miio), [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) and [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home). UI inspired by [@the_mcnaveen](https://x.com/the_mcnaveen)'s AC menu bar app.",
+credits=f"Motion design contributed by [@skyswordw](https://github.com/skyswordw) ([#1](https://github.com/{R}/pull/1)). Protocol details from [python-miio](https://github.com/rytilahti/python-miio), [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) and [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home). UI inspired by [@the_mcnaveen](https://x.com/the_mcnaveen)'s AC menu bar app.",
 lic_h="License",
 lic="""First-party MijiaBar source, scripts, tests, and documentation in this repository are licensed under the GNU General Public License, version 3 only ([GPL-3.0-only](LICENSE)). The grant names version 3 and stops there. `LICENSE` is the unmodified GNU GPL version 3. The same scope is written out in [LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt).
 
@@ -65,14 +65,14 @@ feat=["**扫码登录**：用米家 App 扫一扫，无需密码。默认中国�
 "**自动获取设备**：拉取所有家庭、房间和共享设备及在线状态；离线和久未使用的设备默认隐藏。",
 "**小屋剖面图**：设备列表顶部的像素风等距小屋，组合布局呈现房间里的灯具与家电，点击即可开关已匹配的设备。灯光逐点呈现，昼夜随本地时间切换；点 **放大** 可打开独立小屋窗口。",
 "**小屋宠物**：最多三只可定制的像素猫狗，可手选配色，或从仅在本机分析的照片生成。",
-"**每类设备单独设计**：空调、风扇、灯、插座、电视、音箱、摄像机、打印机、厨房电器、净水器、加湿器、扫地机、冰箱、洗衣机、热水器、窗帘、空气净化器、取暖器、除湿机、传感器，各有拟物插画。",
+"**每类设备单独设计**：空调、风扇、灯、插座、电视、音箱、摄像机、打印机、厨房电器、净水器、饮水机、加湿器、扫地机、冰箱、洗衣机、热水器、窗帘、空气净化器、取暖器、除湿机、传感器，各有拟物插画。",
 "**克制的动效**：无回弹的快速弹簧（< 300ms）；风扇按风速转动、电视屏幕发光、取暖器热浪；电源键涟漪；滑条 1:1 跟手、松手吸附、跨档触控板轻触。遵循「减弱动态效果」。",
 "**键盘优先**：`↑/↓` 选择、`↩` 打开、`空格` 开关、`←/→` 调节主滑条、`/` 搜索、`Esc` 返回、`⌘Q` 退出。",
 "**浅色 / 深色**：使用系统语义色，自动跟随外观。",
 "**支持三种界面语言**：简体中文、繁體中文（台湾用语）、English，按地区推荐默认语言。",
 "**Agent 接口**：`mijiabar` 命令行和 stdio MCP 服务器，默认只读，可选白名单 / 全部权限，写操作可弹窗确认。",
 "**双通道控制**：小米云 MIoT RPC，失败时回落局域网 miIO；空调伴侣（`lumi.acpartner.*`）使用旧版局域网命令。"],
-inst=["从 [Releases](https://github.com/neardws/MijiaBar/releases/latest) 下载 `MijiaBar-x.y.z.dmg`，把 MijiaBar 拖进「应用程序」后打开。正式版已用 Developer ID 签名并通过 Apple 公证。","第一次控制设备时，请允许「本地网络」权限（局域网直连需要）。"],
+inst=[f"从 [Releases](https://github.com/{R}/releases/latest) 下载 `MijiaBar-x.y.z.dmg`，把 MijiaBar 拖进「应用程序」后打开。正式版已用 Developer ID 签名并通过 Apple 公证。","第一次控制设备时，请允许「本地网络」权限（局域网直连需要）。"],
 inst_note="CI 构建的 `*-unsigned.dmg` 和自己本地打包的版本为 ad-hoc 签名，首次打开前执行 `xattr -dr com.apple.quarantine /Applications/MijiaBar.app`。",
 req="系统要求：macOS 14 及以上，支持 Apple 芯片和 Intel。",
 login=["点菜单栏的 🏠 图标，会显示二维码。","选择服务器地区（默认中国大陆）。","打开手机 **米家 App** →「+」→「扫一扫」，扫码并在手机上确认，设备会自动加载。"],
@@ -81,10 +81,10 @@ perm_h="权限", perm=[("关闭","Agent 什么都不能做"),("只读（默认�
 confirm="开启 **每次写操作弹窗确认** 后，Agent 的每次控制都会弹出系统对话框，需要你点「允许」。",
 cli_h="命令行", perm_head=("模式","Agent 能做什么"),
 tools="MCP 工具：`list_devices`、`get_device_state`、`set_property`、`run_action`，以及只调整小屋、不控制设备的 `get_house*` / `set_house*`（见 [docs/HOUSE.md](docs/HOUSE.md)）。",
-links=[("官网","https://www.neardws.com/MijiaBar/zh-CN.html"),("下载","https://github.com/neardws/MijiaBar/releases/latest"),("Agent 安装指南","docs/AGENT_SETUP.zh-CN.md"),("小屋配置","docs/HOUSE.md")],
+links=[("官网","https://beastry.app/mijiabar/"),("下载",f"https://github.com/{R}/releases/latest"),("Agent 安装指南","docs/AGENT_SETUP.zh-CN.md"),("小屋配置","docs/HOUSE.md")],
 alt=dict(demo="演示动画：空调卡片",list="设备列表",ac_cool="空调卡片（制冷）",fan="风扇卡片",list_dark="深色模式下的设备列表",ac_heat="深色模式下的空调卡片（制热）",light_dark="深色模式下的灯卡片",plug="智能插座卡片",agent="Agent 接口设置",login="扫码登录界面",camera="摄像机直播",doorbell="深色模式下的门铃直播"),
 build_note="项目结构：`Sources/MijiaCore`（云端 API、扫码登录、miIO、MIoT 规格）、`Sources/MijiaBarApp`（SwiftUI 应用）、`Sources/mijiabar`（CLI + MCP）。翻译在 `i18n/*.tsv`，修改后运行 `scripts/gen-i18n.py`。贡献须知见 [AGENTS.md](AGENTS.md)，设计规范见 [docs/DESIGN.md](docs/DESIGN.md)。",
-credits="动效设计由 [@skyswordw](https://github.com/skyswordw) 贡献（[#1](https://github.com/neardws/MijiaBar/pull/1)）。协议细节参考 [python-miio](https://github.com/rytilahti/python-miio)、[Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) 和 [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home)。界面灵感来自 [@the_mcnaveen](https://x.com/the_mcnaveen) 的空调菜单栏应用。",
+credits=f"动效设计由 [@skyswordw](https://github.com/skyswordw) 贡献（[#1](https://github.com/{R}/pull/1)）。协议细节参考 [python-miio](https://github.com/rytilahti/python-miio)、[Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) 和 [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home)。界面灵感来自 [@the_mcnaveen](https://x.com/the_mcnaveen) 的空调菜单栏应用。",
 lic_h="许可证",
 lic="""本仓库中的第一方源代码、脚本、测试和文档，以 GNU 通用公共许可证第 3 版且仅此版本授权（[GPL-3.0-only](LICENSE)）。授权写明第 3 版，到此为止。`LICENSE` 是未经修改的 GNU GPL 第 3 版全文。同一范围说明见 [LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt)。
 
@@ -104,14 +104,14 @@ feat=["**掃碼登入**：用米家 App 掃一掃，免密碼。預設中國大�
 "**自動取得裝置**：載入所有家庭、房間和共享裝置及上線狀態；離線和久未使用的裝置預設隱藏。",
 "**小屋剖面圖**：裝置清單頂部的像素風等距小屋，組合配置呈現房間裡的燈具與家電，點選即可開關已配對的裝置。燈光逐點呈現，日夜依本機時間切換；點 **放大** 可開啟獨立小屋視窗。",
 "**小屋寵物**：最多三隻可自訂的像素貓狗，可手選配色，或從僅在本機分析的照片產生。",
-"**每類裝置單獨設計**：冷氣、電風扇、燈、插座、電視、音箱、攝影機、印表機、廚房電器、淨水器、加濕器、掃地機、冰箱、洗衣機、熱水器、窗簾、空氣清淨機、電暖器、除濕機、感測器，各有擬物插圖。",
+"**每類裝置單獨設計**：冷氣、電風扇、燈、插座、電視、音箱、攝影機、印表機、廚房電器、淨水器、飲水機、加濕器、掃地機、冰箱、洗衣機、熱水器、窗簾、空氣清淨機、電暖器、除濕機、感測器，各有擬物插圖。",
 "**克制的動態效果**：無回彈的快速彈簧（< 300ms）；風扇依風速轉動、電視螢幕發光、電暖器熱浪；電源鍵漣漪；滑桿 1:1 跟手、放開吸附、跨檔觸控板輕觸。遵循「減少動態效果」。",
 "**鍵盤優先**：`↑/↓` 選擇、`↩` 開啟、`空白鍵` 開關、`←/→` 調整主滑桿、`/` 搜尋、`Esc` 返回、`⌘Q` 結束。",
 "**淺色 / 深色**：使用系統語意色彩，自動跟隨外觀。",
 "**支援三種介面語言**：繁體中文（台灣用語）、简体中文、English，依地區建議預設語言。",
 "**Agent 介面**：`mijiabar` 命令列和 stdio MCP 伺服器，預設唯讀，可選白名單 / 全部權限，寫入操作可跳出視窗確認。",
 "**雙通道控制**：小米雲端 MIoT RPC，失敗時退回區域網路 miIO；空調夥伴（`lumi.acpartner.*`）使用舊版區域網路指令。"],
-inst=["從 [Releases](https://github.com/neardws/MijiaBar/releases/latest) 下載 `MijiaBar-x.y.z.dmg`，把 MijiaBar 拖進「應用程式」後開啟。正式版已用 Developer ID 簽署並通過 Apple 公證。","第一次控制裝置時，請允許「本機網路」權限（區域網路直連需要）。"],
+inst=[f"從 [Releases](https://github.com/{R}/releases/latest) 下載 `MijiaBar-x.y.z.dmg`，把 MijiaBar 拖進「應用程式」後開啟。正式版已用 Developer ID 簽署並通過 Apple 公證。","第一次控制裝置時，請允許「本機網路」權限（區域網路直連需要）。"],
 inst_note="CI 建置的 `*-unsigned.dmg` 和自行本機打包的版本為 ad-hoc 簽署，首次開啟前執行 `xattr -dr com.apple.quarantine /Applications/MijiaBar.app`。",
 req="系統需求：macOS 14 以上，支援 Apple 晶片和 Intel。",
 login=["點選單列的 🏠 圖示，會顯示 QR 碼。","選擇伺服器地區（預設為中國大陸）。","開啟手機 **米家 App** →「+」→「掃一掃」，掃描 QR 碼並在手機上確認，裝置會自動載入。"],
@@ -120,10 +120,10 @@ perm_h="權限", perm=[("關閉","Agent 什麼都不能做"),("唯讀（預設�
 confirm="開啟 **每次寫入操作跳出視窗確認** 後，Agent 的每次控制都會跳出系統對話框，需要你點「允許」。",
 cli_h="命令列", perm_head=("模式","Agent 能做什麼"),
 tools="MCP 工具：`list_devices`、`get_device_state`、`set_property`、`run_action`，以及只調整小屋、不控制裝置的 `get_house*` / `set_house*`（見 [docs/HOUSE.md](docs/HOUSE.md)）。",
-links=[("官網","https://www.neardws.com/MijiaBar/"),("下載","https://github.com/neardws/MijiaBar/releases/latest"),("Agent 安裝指南","docs/AGENT_SETUP.zh-TW.md"),("小屋設定檔","docs/HOUSE.md")],
+links=[("官網","https://beastry.app/mijiabar/"),("下載",f"https://github.com/{R}/releases/latest"),("Agent 安裝指南","docs/AGENT_SETUP.zh-TW.md"),("小屋設定檔","docs/HOUSE.md")],
 alt=dict(demo="示範動畫：冷氣卡片",list="裝置清單",ac_cool="冷氣卡片（冷房）",fan="電風扇卡片",list_dark="深色模式下的裝置清單",ac_heat="深色模式下的冷氣卡片（暖房）",light_dark="深色模式下的燈卡片",plug="智慧插座卡片",agent="Agent 介面設定",login="掃碼登入畫面",camera="攝影機直播",doorbell="深色模式下的門鈴直播"),
 build_note="專案結構：`Sources/MijiaCore`（雲端 API、掃碼登入、miIO、MIoT 規格）、`Sources/MijiaBarApp`（SwiftUI 應用程式）、`Sources/mijiabar`（CLI + MCP）。翻譯在 `i18n/*.tsv`，修改後執行 `scripts/gen-i18n.py`。貢獻須知見 [AGENTS.md](AGENTS.md)，設計規範見 [docs/DESIGN.md](docs/DESIGN.md)。",
-credits="動態效果設計由 [@skyswordw](https://github.com/skyswordw) 貢獻（[#1](https://github.com/neardws/MijiaBar/pull/1)）。協定細節參考 [python-miio](https://github.com/rytilahti/python-miio)、[Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) 和 [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home)。介面靈感來自 [@the_mcnaveen](https://x.com/the_mcnaveen) 的冷氣選單列 App。",
+credits=f"動態效果設計由 [@skyswordw](https://github.com/skyswordw) 貢獻（[#1](https://github.com/{R}/pull/1)）。協定細節參考 [python-miio](https://github.com/rytilahti/python-miio)、[Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) 和 [ha_xiaomi_home](https://github.com/XiaoMi/ha_xiaomi_home)。介面靈感來自 [@the_mcnaveen](https://x.com/the_mcnaveen) 的冷氣選單列 App。",
 lic_h="授權條款",
 lic="""本儲存庫中的第一方原始碼、指令碼、測試和文件，以 GNU 通用公眾授權條款第 3 版且僅此版本授權（[GPL-3.0-only](LICENSE)）。授權寫明第 3 版，到此為止。`LICENSE` 是未經修改的 GNU GPL 第 3 版全文。同一範圍說明見 [LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt)。
 
@@ -167,8 +167,8 @@ mijiabar house <subcommand>       # house layout, pets and decor (see: mijiabar 
 mijiabar mcp                      # stdio MCP server
 mijiabar setup-prompt             # print the agent setup instructions
 ```'''
-build='''```bash
-git clone https://github.com/neardws/MijiaBar && cd MijiaBar
+build=f'''```bash
+git clone https://github.com/{R} && cd MijiaBar
 swift build
 scripts/test.sh                                  # unit tests
 .build/debug/MijiaBarApp --snapshot /tmp/shots   # every screen with demo data, light and dark

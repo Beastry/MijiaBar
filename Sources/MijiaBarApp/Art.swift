@@ -253,6 +253,34 @@ struct BulbGlass: Shape {
     }
 }
 
+struct BathHeaterArt: View {
+    let on: Bool, tint: Color
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.35 : 0, width: 200, height: 125)
+            RoundedRectangle(cornerRadius: 9).fill(aluminum)
+                .frame(width: 184, height: 112).offset(y: 5)
+            RoundedRectangle(cornerRadius: 8).appliance(tint, on ? 0.25 : 0)
+                .frame(width: 184, height: 106)
+            RoundedRectangle(cornerRadius: 5).fill(Color(white: 0.52))
+                .frame(width: 100, height: 84).offset(x: -30)
+            RoundedRectangle(cornerRadius: 4)
+                .fill(LinearGradient(colors: on ? [Color(red: 1, green: 0.98, blue: 0.88), Color(red: 1, green: 0.85, blue: 0.67), tint.opacity(0.55)] : [Color(white: 0.57), Color(white: 0.39)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 94, height: 78).offset(x: -30)
+            RoundedRectangle(cornerRadius: 4).fill(Color(white: on ? 0.37 : 0.30))
+                .frame(width: 44, height: 84).offset(x: 52)
+            VStack(spacing: 5) {
+                ForEach(0..<9) { _ in
+                    Capsule().fill(aluminum).frame(width: 34, height: 3)
+                }
+            }.offset(x: 52)
+            Capsule().fill(on ? tint : Color(white: 0.48)).frame(width: 16, height: 2).offset(x: 52, y: 36)
+        }
+        .frame(width: 240, height: 136)
+        .accessibilityHidden(true)
+    }
+}
+
 struct HoodArt: View {
     let on: Bool, tint: Color
     var body: some View {
@@ -318,6 +346,41 @@ struct AirerArt: View {
             ForEach([-82.0, 82.0], id: \.self) { position in
                 RoundedRectangle(cornerRadius: 2).fill(tint.opacity(0.8))
                     .frame(width: 5, height: 23).offset(x: position, y: rackY)
+            }
+        }
+        .frame(width: 240, height: 136)
+        .accessibilityHidden(true)
+    }
+}
+
+struct GatewayArt: View {
+    let on: Bool, tint: Color
+    var body: some View {
+        PowerTimeline(on: on) { _, level in
+            ZStack {
+                Ambient(tint, 0.45 * level, width: 200, height: 120)
+                RoundedRectangle(cornerRadius: 25).appliance(tint, 0.3 * level)
+                    .brightness(-0.12 * (1 - level)).frame(width: 154, height: 72).offset(y: 10)
+                RoundedRectangle(cornerRadius: 25).fill(shellFill)
+                    .overlay(RoundedRectangle(cornerRadius: 25).stroke(Color.white.opacity(0.7), lineWidth: 1))
+                    .brightness(-0.08 * (1 - level)).frame(width: 154, height: 66).offset(y: -14)
+                Ellipse().fill(RadialGradient(colors: [tint.opacity(0.22 * level), .clear], center: .center, startRadius: 0, endRadius: 80))
+                    .frame(width: 174, height: 78).offset(y: -14)
+                RoundedRectangle(cornerRadius: 20).stroke(tint.opacity(0.12 * level), lineWidth: 8)
+                    .frame(width: 124, height: 44).offset(y: -14)
+                RoundedRectangle(cornerRadius: 20).stroke(Color(white: 0.64), lineWidth: 2)
+                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(tint.opacity(level), lineWidth: 2))
+                    .frame(width: 124, height: 44).offset(y: -14)
+                VStack(spacing: 3) {
+                    ForEach(0..<5) { _ in
+                        HStack(spacing: 4) {
+                            ForEach(0..<9) { _ in
+                                Ellipse().fill(Color.primary.opacity(0.16)).frame(width: 2, height: 1.2)
+                            }
+                        }
+                    }
+                }.offset(y: -14)
+                Capsule().fill(Color.primary.opacity(0.08)).frame(width: 112, height: 2).offset(y: 34)
             }
         }
         .frame(width: 240, height: 136)
@@ -938,6 +1001,172 @@ struct KettleArt: View {
     }
 }
 
+struct OvenArt: View {
+    let on: Bool, tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.35 : 0, width: 185, height: 90).position(x: 100, y: 88)
+            ForEach([43.0, 157.0], id: \.self) { horizontal in
+                RoundedRectangle(cornerRadius: 3).fill(aluminum).frame(width: 19, height: 9).position(x: horizontal, y: 119)
+            }
+            RoundedRectangle(cornerRadius: 10).appliance(tint, on ? 1 : 0).frame(width: 174, height: 100).position(x: 100, y: 69)
+            RoundedRectangle(cornerRadius: 8).fill(shellFill).frame(width: 166, height: 10).position(x: 100, y: 25)
+            RoundedRectangle(cornerRadius: 7).fill(darkGlass).frame(width: 124, height: 82).position(x: 82, y: 72)
+            RoundedRectangle(cornerRadius: 5).fill(darkGlass).frame(width: 105, height: 52).position(x: 82, y: 79)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 5).fill(RadialGradient(colors: [tint.opacity(0.95), tint.opacity(0.2)], center: .bottomTrailing, startRadius: 0, endRadius: 95))
+                        .frame(width: 105, height: 52).opacity(on ? 1 : 0)
+                }
+            ForEach(0..<2) { index in
+                RoundedRectangle(cornerRadius: 1).fill(aluminum.opacity(on ? 0.65 : 0.18)).frame(width: 95, height: 2).position(x: 82, y: CGFloat(78 + index * 15))
+            }
+            Capsule().fill(aluminum).frame(width: 103, height: 7).position(x: 82, y: 43)
+            RoundedRectangle(cornerRadius: 4).fill(darkGlass).frame(width: 24, height: 12).position(x: 162, y: 43)
+            Capsule().fill(tint).frame(width: 14, height: 3).opacity(on ? 1 : 0).position(x: 162, y: 43)
+            ForEach(0..<2) { index in
+                Circle().fill(aluminum).overlay(Circle().stroke(Theme.stroke))
+                    .overlay(Capsule().fill(Color(white: 0.3)).frame(width: 2, height: 7).offset(y: -3))
+                    .frame(width: 19, height: 19).position(x: 162, y: CGFloat(69 + index * 28))
+            }
+        }.frame(width: 200, height: 136).animation(reduceMotion ? nil : Motion.smooth, value: on)
+    }
+}
+
+struct WirelessSwitchArt: View {
+    let on: Bool, tint: Color
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.25 : 0, width: 160, height: 128)
+            RoundedRectangle(cornerRadius: 15, style: .continuous).fill(aluminum)
+                .frame(width: 116, height: 116).offset(y: 3)
+            RoundedRectangle(cornerRadius: 15, style: .continuous).appliance(tint, on ? 0.25 : 0)
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
+                .frame(width: 116, height: 116)
+            HStack(spacing: 3) {
+                ForEach(0..<2) { _ in
+                    RoundedRectangle(cornerRadius: 7, style: .continuous).fill(shellFill)
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
+                        .overlay(alignment: .top) {
+                            Capsule().fill(tint.opacity(on ? 0.3 : 0)).frame(height: 2).padding(.horizontal, 7).padding(.top, 5)
+                        }
+                        .frame(width: 48, height: 91)
+                }
+            }.offset(y: -3)
+            Circle().fill(on ? tint : Color(white: 0.25)).frame(width: 3, height: 3).offset(y: 50)
+        }.opacity(on ? 1 : 0.65).frame(width: 220, height: 136).accessibilityHidden(true)
+    }
+}
+
+struct IRRemoteArt: View {
+    let on: Bool, tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        ZStack {
+            Ambient(tint, on ? 0.3 : 0, width: 176, height: 72).position(x: 100, y: 95)
+            RoundedRectangle(cornerRadius: 5).fill(aluminum).frame(width: 110, height: 8).position(x: 100, y: 108)
+            RoundedRectangle(cornerRadius: 20, style: .continuous).appliance(tint, on ? 1 : 0)
+                .frame(width: 158, height: 57).position(x: 100, y: 79)
+            RoundedRectangle(cornerRadius: 17, style: .continuous).fill(shellFill)
+                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.7), lineWidth: 1))
+                .frame(width: 150, height: 30).position(x: 100, y: 65)
+            Capsule().fill(darkGlass).frame(width: 109, height: 16).position(x: 91, y: 90)
+            Capsule().fill(tint.opacity(on ? 0.18 : 0)).frame(width: 103, height: 10).position(x: 91, y: 90)
+            Circle().fill(on ? tint : Color(white: 0.22)).frame(width: 4, height: 4).position(x: 157, y: 90)
+        }.frame(width: 200, height: 136).animation(reduceMotion ? nil : Motion.smooth, value: on)
+    }
+}
+
+struct ScaleArt: View {
+    let on: Bool, tint: Color
+    var reading: String? = nil
+    var body: some View {
+        PowerTimeline(on: on) { _, power in
+            ZStack {
+                Ambient(tint, power * 0.3, width: 180, height: 80).position(x: 100, y: 90)
+                ForEach(0..<4) { index in
+                    RoundedRectangle(cornerRadius: 3).fill(aluminum).frame(width: 17, height: 10)
+                        .position(x: index % 2 == 0 ? 39 : 161, y: index < 2 ? 44 : 112)
+                }
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(aluminum)
+                    .frame(width: 158, height: 65).position(x: 100, y: 81)
+                RoundedRectangle(cornerRadius: 14, style: .continuous).appliance(tint, power)
+                    .frame(width: 158, height: 59).position(x: 100, y: 74)
+                ForEach(0..<4) { index in
+                    RoundedRectangle(cornerRadius: 5).fill(aluminum.opacity(0.5)).frame(width: 23, height: 12)
+                        .position(x: index % 2 == 0 ? 44 : 156, y: index < 2 ? 59 : 89)
+                }
+                RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.8))
+                    .frame(width: 68, height: 25).position(x: 100, y: 68)
+                Text(reading.map { $0 + " kg" } ?? "— kg").font(.system(size: 13, weight: .medium, design: .monospaced)).monospacedDigit()
+                    .foregroundStyle(tint).opacity(power).position(x: 100, y: 68)
+            }.frame(width: 200, height: 136)
+        }
+    }
+}
+
+struct AirMonitorArt: View {
+    let on: Bool, tint: Color
+    var reading: String? = nil
+    var label = "PM2.5"
+    var body: some View {
+        PowerTimeline(on: on) { _, power in
+            ZStack {
+                Ambient(tint, power * 0.4, width: 160, height: 100).position(x: 100, y: 76)
+                RoundedRectangle(cornerRadius: 12, style: .continuous).appliance(tint, power)
+                    .frame(width: 96, height: 102).position(x: 100, y: 70)
+                RoundedRectangle(cornerRadius: 5).fill(Color.black.opacity(0.78))
+                    .frame(width: 76, height: 49).position(x: 100, y: 62)
+                VStack(spacing: 1) {
+                    Text(label).font(.system(size: 8, weight: .medium, design: .monospaced))
+                    Text(reading ?? "—").font(.system(size: 22, weight: .medium, design: .monospaced)).monospacedDigit()
+                }.foregroundStyle(tint).opacity(power).position(x: 100, y: 62)
+                ForEach(0..<7) { index in
+                    RoundedRectangle(cornerRadius: 1).fill(aluminum).frame(width: 3, height: 9)
+                        .position(x: CGFloat(76 + index * 8), y: 102)
+                }
+                RoundedRectangle(cornerRadius: 3).fill(aluminum).frame(width: 70, height: 5).position(x: 100, y: 121)
+            }.frame(width: 200, height: 136)
+        }
+    }
+}
+
+struct WaterDispenserArt: View {
+    let on: Bool, tint: Color
+    var body: some View {
+        PowerTimeline(on: on) { _, power in
+            ZStack {
+                Ambient(tint, power * 0.6, width: 190, height: 120).position(x: 100, y: 70)
+                RoundedRectangle(cornerRadius: 13, style: .continuous).appliance(tint, power)
+                    .frame(width: 86, height: 120).position(x: 100, y: 66)
+                RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.14))
+                    .frame(width: 27, height: 91).position(x: 76, y: 65)
+                RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [tint.opacity(0.12 + 0.18 * power), tint.opacity(0.2 + 0.5 * power)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 23, height: 64).position(x: 76, y: 76)
+                RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.55), lineWidth: 1)
+                    .frame(width: 27, height: 91).position(x: 76, y: 65)
+                RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.65))
+                    .frame(width: 32, height: 17).position(x: 116, y: 32)
+                RoundedRectangle(cornerRadius: 2).fill(tint.opacity(0.9 * power))
+                    .frame(width: 24, height: 9).position(x: 116, y: 32)
+                    .shadow(color: tint.opacity(0.5 * power), radius: 4)
+                RoundedRectangle(cornerRadius: 5).fill(Color.black.opacity(0.23))
+                    .frame(width: 35, height: 55).position(x: 116, y: 80)
+                Path { path in
+                    path.move(to: CGPoint(x: 110, y: 54)); path.addLine(to: CGPoint(x: 122, y: 54))
+                    path.addLine(to: CGPoint(x: 122, y: 65))
+                }.stroke(aluminum, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                RoundedRectangle(cornerRadius: 2).fill(aluminum).frame(width: 34, height: 5).position(x: 116, y: 108)
+                ForEach(0..<4) { index in
+                    Rectangle().fill(Color.black.opacity(0.22)).frame(width: 1, height: 3)
+                        .position(x: CGFloat(106 + index * 6), y: 108)
+                }
+                RoundedRectangle(cornerRadius: 3).fill(aluminum).frame(width: 72, height: 6).position(x: 100, y: 126)
+            }.frame(width: 200, height: 136)
+        }
+    }
+}
+
 /// 净水器：白色亮面主机 + 一块显示滤芯寿命的玻璃窗，旁边是铝质鹅颈龙头。
 /// 滤芯余量用设备色液位表示；不知道是否在出水，所以不画水流。
 struct PurifierArt: View {
@@ -1409,6 +1638,50 @@ struct LeakSensorArt: View {
             .frame(width: 160, height: 136)
             .animation(Motion.smooth, value: wet)
         }
+    }
+}
+
+struct GasArt: View {
+    let on: Bool, alarm: Bool?, tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        let status = alarm == true ? Color.orange : tint
+        let level: Double = on && alarm != nil ? 1 : 0
+        ZStack {
+            Ambient(status, level * (alarm == true ? 0.8 : 0.25), width: 154, height: 124).position(x: 80, y: 68)
+            RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.045))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.stroke, lineWidth: 1))
+                .frame(width: 86, height: 120).position(x: 94, y: 68)
+            ForEach([CGFloat(16), CGFloat(120)], id: \.self) { vertical in
+                Circle().fill(Color.primary.opacity(0.18)).frame(width: 3, height: 3).position(x: 111, y: vertical)
+            }
+            Ellipse().fill(LinearGradient(colors: [Color(white: 0.86), Color(white: 0.61)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 94, height: 102).position(x: 87, y: 70)
+                .shadow(color: .black.opacity(0.2), radius: 4, x: 5, y: 3)
+            Ellipse().fill(shellFill).overlay(Ellipse().stroke(Color.white.opacity(0.8), lineWidth: 1))
+                .frame(width: 88, height: 102).position(x: 73, y: 66)
+            Ellipse().fill(Color(white: 0.88))
+                .overlay {
+                    Path { path in
+                        let spacing: CGFloat = 6
+                        for index in 0..<13 {
+                            let vertical: CGFloat = CGFloat(index) * spacing + 3
+                            path.move(to: CGPoint(x: 0, y: vertical))
+                            path.addLine(to: CGPoint(x: 70, y: vertical))
+                        }
+                    }.stroke(Color(white: 0.64), lineWidth: 1.5).clipShape(Ellipse())
+                }
+                .overlay(Ellipse().stroke(Color.white.opacity(0.8), lineWidth: 1))
+                .frame(width: 70, height: 80).position(x: 73, y: 66)
+            Ellipse().fill(shellFill).overlay(Ellipse().stroke(Color.black.opacity(0.08), lineWidth: 0.75))
+                .frame(width: 23, height: 26).position(x: 73, y: 66)
+            Circle().fill(Color(white: 0.56)).frame(width: 5, height: 5).position(x: 73, y: 66)
+            Circle().fill(status).frame(width: 5, height: 5).opacity(level).position(x: 73, y: 66)
+            Glow(status, level * 0.9, diameter: 5, softness: alarm == true ? 14 : 4).position(x: 73, y: 66)
+        }
+        .frame(width: 160, height: 136)
+        .animation(reduceMotion ? nil : Motion.smooth, value: alarm)
+        .accessibilityHidden(true)
     }
 }
 

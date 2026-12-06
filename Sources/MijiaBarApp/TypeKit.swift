@@ -21,6 +21,12 @@ struct DC {
     }
     func num(_ p: SpecProperty?) -> Double? { v(p)?.doubleValue }
     func bool(_ p: SpecProperty?) -> Bool? { v(p)?.boolValue }
+    var gasAlarm: Bool? {
+        if let leakage = p("gas-leakage") { return bool(leakage) }
+        guard let status = p("status", in: "gas-sensor"), status.format.hasPrefix("uint"),
+              Set(status.options?.map(\.value) ?? []) == Set(0...5), let value = num(status) else { return nil }
+        return value == 5
+    }
     /// 译好的显示文本；没有读数返回 nil
     func text(_ p: SpecProperty?) -> String? {
         guard let p, let x = v(p) else { return nil }
@@ -318,7 +324,7 @@ extension View {
     switch dc.device.category {
     case .fan: return dc.spec?.controlServices.flatMap(\.properties).first { $0.name == "fan-level" && $0.options != nil } ?? dc.p("fan-level") ?? dc.p("speed-level")
     case .light: return dc.p("brightness")
-    case .clock: return dc.p("brightness")?.writable == true ? dc.p("brightness") : nil
+    case .clock, .gateway, .bathHeater: return dc.p("brightness")?.writable == true ? dc.p("brightness") : nil
     case .curtain, .airer: return dc.p("target-position")?.writable == true ? dc.p("target-position") : nil
     case .heater: return dc.p("target-temperature")
     case .fridge, .waterHeater: return dc.p("target-temperature")?.writable == true ? dc.p("target-temperature") : nil

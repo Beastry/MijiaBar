@@ -49,6 +49,7 @@ extension DeviceCategory {
         case .light: return "lightbulb"
         case .fan: return "fan"
         case .heater: return "heater.vertical"
+        case .bathHeater: return "fan.and.light.ceiling"
         case .dehumidifier: return "dehumidifier"
         case .humidifier: return "humidifier"
         case .vacuum: return "circle.circle"
@@ -61,8 +62,17 @@ extension DeviceCategory {
         case .lock: return "lock.fill"
         case .airer: return "hanger"
         case .clock: return "deskclock"
+        case .gateway: return "antenna.radiowaves.left.and.right"
         case .printer: return "printer"
         case .purifier: return "drop"
+        case .waterDispenser: return "waterbottle"
+        case .airMonitor: return "aqi.medium"
+        case .scale: return "scalemass"
+        case .irRemote: return "av.remote"
+        case .oven: return "oven"
+        case .wirelessSwitch: return "button.programmable"
+        case .microwave: return "microwave"
+        case .petFeeder: return "pawprint"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -78,6 +88,7 @@ extension DeviceCategory {
         case .light: return .yellow
         case .fan: return .teal
         case .heater: return Theme.heat
+        case .bathHeater: return Color(red: 0.86, green: 0.42, blue: 0.35)
         case .dehumidifier, .humidifier, .vacuum: return .cyan
         case .sensor: return .mint
         case .tv: return .indigo
@@ -88,8 +99,17 @@ extension DeviceCategory {
         case .lock: return .brown
         case .airer: return .mint
         case .clock: return Color(red: 0.95, green: 0.70, blue: 0.25)
+        case .gateway: return Color(red: 0.35, green: 0.48, blue: 0.86)
         case .printer: return .blue
         case .purifier: return .blue
+        case .waterDispenser: return Color(red: 0.20, green: 0.58, blue: 0.72)
+        case .airMonitor: return Color(red: 0.32, green: 0.64, blue: 0.48)
+        case .scale: return Color(red: 0.42, green: 0.48, blue: 0.58)
+        case .irRemote: return Color(red: 0.52, green: 0.38, blue: 0.66)
+        case .oven: return Color(red: 0.64, green: 0.34, blue: 0.26)
+        case .wirelessSwitch: return Color(red: 0.70, green: 0.42, blue: 0.48)
+        case .microwave: return Color(red: 0.58, green: 0.46, blue: 0.28)
+        case .petFeeder: return Color(red: 0.76, green: 0.52, blue: 0.36)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown
@@ -101,7 +121,7 @@ extension DeviceCategory {
 }
 
 /// 同一类别里外形不一样的设备：插画和列表图标按型号区分
-enum DeviceForm { case doorbell, motion, contact, leak, smoke, kettle, dishwasher, juicer, ihcooker, mfcp, wallSwitch }
+enum DeviceForm { case doorbell, motion, contact, leak, smoke, gas, kettle, dishwasher, juicer, ihcooker, mfcp, wallSwitch }
 
 extension Device {
     var form: DeviceForm? {
@@ -119,6 +139,7 @@ extension Device {
             return m.contains("mfcp") ? .mfcp : nil
         case .sensor:
             if m.contains("smoke") { return .smoke }
+            if m.contains("natgas") || m.contains("sensor_gas") || m.contains(".gas.") { return .gas }
             if m.contains("magnet") { return .contact }
             if m.contains("flood") || m.contains("wleak") { return .leak }
             return m.contains("motion") ? .motion : nil
@@ -132,6 +153,7 @@ extension Device {
         case .contact: return "door.left.hand.closed"
         case .leak: return "drop.triangle"
         case .smoke: return "smoke"
+        case .gas: return "flame"
         case .kettle: return "mug"
         case .dishwasher: return "dishwasher"
         case .juicer: return "cup.and.saucer"
@@ -149,7 +171,7 @@ func zhName(_ name: String, fallback: String) -> String {
         return fallback.isEmpty ? name : fallback
     }
     let m = ["on": "开关", "mode": "模式", "brightness": "亮度", "color-temperature": "色温", "color": "颜色", "target-temperature": "目标温度",
-             "temperature": "温度", "relative-humidity": "湿度", "fan-level": "风速", "horizontal-swing": "左右摆风", "vertical-swing": "上下摆风",
+             "temperature": "温度", "outlet-temperature": "出水温度", "relative-humidity": "湿度", "fan-level": "风速", "horizontal-swing": "左右摆风", "vertical-swing": "上下摆风",
              "electric-power": "功率", "power-consumption": "耗电量", "target-humidity": "目标湿度", "physical-controls-locked": "童锁",
              "alarm": "提示音", "indicator-light": "指示灯", "battery-level": "电量", "status": "状态", "fault": "故障", "speed-level": "风速档位",
              "countdown-time": "定时", "horizontal-angle": "摆风角度", "sleep-mode": "睡眠模式", "heat-level": "加热档位", "water-level": "水位",

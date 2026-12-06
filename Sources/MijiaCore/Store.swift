@@ -85,12 +85,21 @@ public struct Home: Codable, Hashable, Identifiable, Sendable {
 }
 
 public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
-    case ac, plug, light, fan, heater, dehumidifier, humidifier, vacuum, sensor, tv, camera, speaker, kitchen, hood, lock, airer, clock, printer, purifier, other
+    case ac, plug, light, fan, heater, dehumidifier, humidifier, vacuum, sensor, tv, camera, speaker, kitchen, hood, lock, airer, clock, gateway, printer, purifier, other
     /// 空气净化器 / 新风机（purifier 是净水器）
     case airPurifier = "air-purifier"
     /// 小屋里画在房间美术里的家电：窗帘、冰箱、洗衣机 / 干衣机、热水器
     case curtain, fridge, washer
     case waterHeater = "water-heater"
+    case bathHeater = "bath-heater"
+    case waterDispenser = "water-dispenser"
+    case airMonitor = "air-monitor"
+    case scale = "scale"
+    case irRemote = "ir-remote"
+    case oven = "oven"
+    case wirelessSwitch = "wireless-switch"
+    case microwave = "microwave"
+    case petFeeder = "pet-feeder"
     public static func guess(_ model: String) -> DeviceCategory {
         let m = model.lowercased()
         func has(_ s: String...) -> Bool { s.contains { m.contains($0) } }
@@ -101,16 +110,20 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
         if has("washer", "dryer", ".wash.") && !has("hairdryer") { return .washer }
         if has("waterheater", "water_heater", "gasheater") { return .waterHeater }
         if has("airpurifier", ".airp.", "air_purifier", "airfresh") { return .airPurifier }
-        if has(".ysj.", "waterpuri", "water_purifier", ".wp.") { return .purifier }
+        if has(".ysj.", "water-dispenser", "water_dispenser", "waterdispenser") { return .waterDispenser }
+        if has("waterpuri", "water_purifier", ".wp.") { return .purifier }
+        if has("airmonitor", "air-monitor", "air_monitor", ".airm.") { return .airMonitor }
+        if has(".scale.", ".scales.", ".scale_", "bodyfat", "body-fat", "body_fat") { return .scale }
         if has("acpartner", "aircondition", ".ac.", "airc") { return .ac }
         if has("vacuum", "roborock", "sweeper", ".robot.") { return .vacuum }
         if has("humidifier", "jsq") && !has("dehumid", "derh") { return .humidifier }
+        if has("bhf_light", ".bhf.", "bath-heater", "bath_heater", "bathheater") { return .bathHeater }
         if has("heater") { return .heater }
         if has("derh", "dehumid") { return .dehumidifier }
         if has(".fan.") { return .fan }
         if has("plug", "switch", "outlet", "ctrl_neutral", "ctrl_ln") { return .plug }
         if has("light", "lamp", "bulb", "ceiling") && !has(".airer.") && !has(".clock.") { return .light }
-        if has("sensor", "motion", "flood", "magnet", "weather", "smoke") { return .sensor }
+        if has("sensor", "motion", "flood", "magnet", "weather", "smoke", "natgas", "sensor_gas", ".gas.") { return .sensor }
         if has(".tv.") { return .tv }
         if has("camera", "cateye") { return .camera }
         if has("speaker") { return .speaker }
@@ -118,7 +131,13 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
         if has(".lock.") { return .lock }
         if has(".airer.") { return .airer }
         if has(".clock.") { return .clock }
+        if has(".gateway.") { return .gateway }
         if has("cooker", "ihcooker", "juicer", "mfcp", "kettle") { return .kitchen }
+        if has(".ir.", "chuangmi.remote.", "ir-remote", "ir_remote", "irremote") { return .irRemote }
+        if has(".oven.") && !has("microwave") { return .oven }
+        if has("lumi.remote.") { return .wirelessSwitch }
+        if has("microwave") { return .microwave }
+        if has(".feeder.", "petfeeder", "pet-feeder", "pet_feeder") { return .petFeeder }
         return .other
     }
 }

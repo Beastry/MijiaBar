@@ -2,6 +2,40 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct PetFeederCategoryTests {
+    @Test func feederModels() {
+        for model in ["mmgg.feeder.fi1", "mmgg.feeder.in", "xiaomi.feeder.pi2001", "petoneer.feeder.plus", "MMGG.FEEDER.FI1",
+                      "vendor.feeder.demo", "vendor.petfeeder.demo", "vendor.pet-feeder.demo", "vendor.pet_feeder.demo"] {
+            #expect(DeviceCategory.guess(model) == .petFeeder)
+        }
+        for model in ["vendor.waterer.demo", "vendor.pet_water.demo", "vendor.litter.demo", "vendor.feed.demo", "vendor.feedback.demo"] {
+            #expect(DeviceCategory.guess(model) == .other)
+        }
+        #expect(DeviceCategory.petFeeder.rawValue == "pet-feeder")
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (model, category) in [("xiaomi.printer.feeder.demo", DeviceCategory.printer), ("lumi.curtain.feeder.demo", .curtain),
+            ("xiaomi.fridge.feeder.demo", .fridge), ("xiaomi.washer.feeder.demo", .washer), ("xiaomi.waterheater.feeder.demo", .waterHeater),
+            ("zhimi.airpurifier.feeder.demo", .airPurifier), ("yunmi.ysj.feeder.demo", .waterDispenser), ("cgllc.airmonitor.feeder.demo", .airMonitor),
+            ("yunmai.scales.feeder.demo", .scale), ("chunmi.cooker.feeder.demo", .kitchen), ("chunmi.oven.feeder.demo", .oven),
+            ("chunmi.microwaveoven.feeder.demo", .microwave), ("chuangmi.camera.feeder.demo", .camera),
+            ("yunmi.waterpuri.feeder.demo", .purifier), ("xiaomi.ac.feeder.demo", .ac), ("roborock.vacuum.feeder.demo", .vacuum),
+            ("deerma.humidifier.feeder.demo", .humidifier), ("yeelink.bhf_light.feeder.demo", .bathHeater), ("zhimi.heater.feeder.demo", .heater),
+            ("dmaker.derh.feeder.demo", .dehumidifier), ("xiaomi.fan.feeder.demo", .fan), ("cuco.plug.feeder.demo", .plug),
+            ("yeelink.light.feeder.demo", .light), ("lumi.sensor.feeder.demo", .sensor), ("xiaomi.tv.feeder.demo", .tv),
+            ("xiaomi.speaker.feeder.demo", .speaker), ("yunmi.hood.feeder.demo", .hood), ("lumi.lock.feeder.demo", .lock),
+            ("hyd.airer.feeder.demo", .airer), ("yeelink.clock.feeder.demo", .clock), ("xiaomi.gateway.feeder.demo", .gateway),
+            ("chuangmi.remote.feeder.demo", .irRemote), ("lumi.remote.feeder.demo", .wirelessSwitch),
+            ("vendor.dishwasher.feeder.demo", .kitchen), ("viomi.ihcooker.feeder.demo", .kitchen), ("vendor.juicer.feeder.demo", .kitchen),
+            ("vendor.mfcp.feeder.demo", .kitchen), ("vendor.kettle.feeder.demo", .kitchen),
+            ("chunmi.microwaveoven.x1", .microwave), ("vendor.microwave.demo", .microwave), ("chunmi.oven.x02", .oven),
+            ("yunmi.ysj.demo", .waterDispenser), ("chunmi.cooker.normal1", .kitchen)] {
+            #expect(DeviceCategory.guess(model) == category)
+        }
+    }
+}
+
 @Suite struct PropValueTests {
     @Test func parsesCommandLineLiterals() {
         #expect(PropValue.parse("true") == .bool(true))
@@ -164,6 +198,16 @@ func acSpec() throws -> DeviceSpec {
         with(.en) { #expect(trValue("Cool") == "Cool") }
     }
 
+    @Test func agentSetupDocURLsUseBeastryForAllLanguages() {
+        for (lang, suffix) in [(AppLang.en, ""), (.zhHans, ".zh-CN"), (.zhHant, ".zh-TW")] {
+            let expected = "https://raw.githubusercontent.com/Beastry/MijiaBar/main/docs/AGENT_SETUP\(suffix).md"
+            with(lang) {
+                #expect(agentSetupDocURL(lang) == expected)
+                #expect(agentSetupDocURL() == expected)
+            }
+        }
+    }
+
     @Test func readsMIoTAirConditioner() throws {
         let s = try acSpec()
         try with(.zhHans) {
@@ -224,9 +268,107 @@ func acSpec() throws -> DeviceSpec {
             ("zhimi.airpurifier.airer.demo", .airPurifier), ("yunmi.hood.airer.demo", .hood),
             ("lumi.lock.airer.demo", .lock), ("chuangmi.plug.airer.demo", .plug),
             ("vendor.air.demo", .other),
+            ("chuangmi.ir.v2", .irRemote), ("chuangmi.remote.v2", .irRemote), ("chuangmi.remote.h102a03", .irRemote),
+            ("chunmi.oven.x02", .oven), ("viomi.oven.v1", .oven), ("xiaomi.oven.m05", .oven),
+            ("CHUNMI.OVEN.X02", .oven), ("chunmi.oven.demo", .oven), ("vendor.oven.demo", .oven),
+            ("chunmi.cooker.normal1", .kitchen), ("viomi.ihcooker.demo", .kitchen), ("vendor.mfcp.demo", .kitchen),
+            ("vendor.kettle.demo", .kitchen), ("vendor.dishwasher.demo", .kitchen), ("chunmi.cooker.oven.demo", .kitchen),
+            ("chunmi.microwave.n01", .microwave), ("vendor.microwave.demo", .microwave), ("vendor.microwaveoven.demo", .microwave),
+            ("vendor.microwave_oven.demo", .microwave), ("vendor.microwave.oven.demo", .microwave),
+            ("chunmi.microwaveoven.x1", .microwave), ("xiaomi.microwaveoven.n1", .microwave), ("CHUNMI.MICROWAVEOVEN.DEMO", .microwave),
+            ("xiaomi.printer.microwave.demo", .printer), ("lumi.curtain.microwave.demo", .curtain), ("xiaomi.fridge.microwave.demo", .fridge),
+            ("xiaomi.washer.microwave.demo", .washer), ("xiaomi.waterheater.microwave.demo", .waterHeater), ("zhimi.airpurifier.microwave.demo", .airPurifier),
+            ("yunmi.ysj.microwave.demo", .waterDispenser), ("cgllc.airmonitor.microwave.demo", .airMonitor), ("yunmai.scales.microwave.demo", .scale),
+            ("chunmi.cooker.microwave.demo", .kitchen), ("viomi.ihcooker.microwave.demo", .kitchen), ("vendor.juicer.microwave.demo", .kitchen),
+            ("vendor.mfcp.microwave.demo", .kitchen), ("vendor.kettle.microwave.demo", .kitchen), ("vendor.dishwasher.microwave.demo", .kitchen),
+            ("yunmi.waterpuri.microwave.demo", .purifier), ("xiaomi.ac.microwave.demo", .ac), ("roborock.vacuum.microwave.demo", .vacuum),
+            ("deerma.humidifier.microwave.demo", .humidifier), ("yeelink.bhf_light.microwave.demo", .bathHeater), ("zhimi.heater.microwave.demo", .heater),
+            ("dmaker.derh.microwave.demo", .dehumidifier), ("xiaomi.fan.microwave.demo", .fan), ("cuco.plug.microwave.demo", .plug),
+            ("yeelink.light.microwave.demo", .light), ("lumi.sensor.microwave.demo", .sensor), ("xiaomi.tv.microwave.demo", .tv),
+            ("chuangmi.camera.microwave.demo", .camera), ("xiaomi.speaker.microwave.demo", .speaker), ("yunmi.hood.microwave.demo", .hood),
+            ("lumi.lock.microwave.demo", .lock), ("hyd.airer.microwave.demo", .airer), ("yeelink.clock.microwave.demo", .clock),
+            ("xiaomi.gateway.microwave.demo", .gateway), ("chuangmi.remote.microwave.demo", .irRemote), ("lumi.remote.microwave.demo", .wirelessSwitch),
+            ("xiaomi.printer.oven.demo", .printer), ("lumi.curtain.oven.demo", .curtain), ("xiaomi.fridge.oven.demo", .fridge),
+            ("xiaomi.washer.oven.demo", .washer), ("xiaomi.waterheater.oven.demo", .waterHeater), ("zhimi.airpurifier.oven.demo", .airPurifier),
+            ("yunmi.ysj.oven.demo", .waterDispenser), ("cgllc.airmonitor.oven.demo", .airMonitor), ("yunmai.scales.oven.demo", .scale),
+            ("CHUANGMI.REMOTE.V2", .irRemote), ("chuangmi.remote.demo", .irRemote), ("vendor.ir.demo", .irRemote),
+            ("vendor.ir-remote.demo", .irRemote), ("vendor.ir_remote.demo", .irRemote), ("vendor.irremote.demo", .irRemote),
+            ("lumi.remote.b186acn01", .wirelessSwitch), ("lumi.remote.b286acn01", .wirelessSwitch),
+            ("LUMI.REMOTE.B186ACN01", .wirelessSwitch), ("lumi.remote.demo", .wirelessSwitch),
+            ("lumi.switch.acn11", .plug), ("lumi.switch.demo", .plug), ("lumi.ctrl_neutral1", .plug), ("lumi.ctrl_ln1.aq1", .plug),
+            ("vendor.remote.demo", .other), ("vendor.irless.demo", .other),
+            ("xiaomi.printer.remote.demo", .printer), ("lumi.curtain.remote.demo", .curtain), ("lumi.gateway.remote.demo", .gateway),
+            ("xiaomi.fridge.remote.demo", .fridge), ("xiaomi.dishwasher.remote.demo", .kitchen), ("xiaomi.washer.remote.demo", .washer),
+            ("xiaomi.waterheater.remote.demo", .waterHeater), ("zhimi.airpurifier.remote.demo", .airPurifier),
+            ("yunmi.ysj.remote.demo", .waterDispenser), ("cgllc.airmonitor.remote.demo", .airMonitor), ("yunmai.scales.remote.demo", .scale),
+            ("miir.aircondition.remote.demo", .ac), ("xiaomi.vacuum.remote.demo", .vacuum), ("xiaomi.humidifier.remote.demo", .humidifier),
+            ("yeelink.bhf_light.remote.demo", .bathHeater), ("xiaomi.heater.remote.demo", .heater), ("xiaomi.dehumid.remote.demo", .dehumidifier),
+            ("xiaomi.fan.remote.demo", .fan), ("yeelink.light.remote.demo", .light), ("vendor.smoke.remote.demo", .sensor),
+            ("vendor.tv.remote.demo", .tv), ("vendor.camera.remote.demo", .camera), ("xiaomi.speaker.remote.demo", .speaker),
+            ("yunmi.hood.remote.demo", .hood), ("lumi.lock.remote.demo", .lock), ("hyd.airer.remote.demo", .airer), ("yeelink.clock.remote.demo", .clock),
+            ("xiaomi.printer.lumi.remote.demo", .printer), ("lumi.remote.switch.demo", .plug), ("lumi.remote.ir.demo", .irRemote),
+            ("miir.demo", .other), ("xiaomi.wifispeaker.lx06", .speaker), ("xiaomi.wifispeaker.ir.demo", .speaker),
+            ("miir.aircondition.ir01", .ac), ("miir.tv.ir01", .tv), ("vendor.tv.ir.demo", .tv),
+            ("xiaomi.printer.ir.demo", .printer), ("lumi.curtain.ir.demo", .curtain), ("xiaomi.fridge.ir.demo", .fridge),
+            ("xiaomi.washer.ir.demo", .washer), ("xiaomi.waterheater.ir.demo", .waterHeater), ("zhimi.airpurifier.ir.demo", .airPurifier),
+            ("yunmi.ysj.ir.demo", .waterDispenser), ("cgllc.airmonitor.ir.demo", .airMonitor), ("yunmai.scales.ir.demo", .scale),
+            ("chuangmi.plug.remote.demo", .plug), ("lumi.gateway.ir.demo", .gateway), ("yeelink.clock.ir.demo", .clock),
+            ("xiaomi.cooker.ir.demo", .kitchen), ("yunmi.hood.ir.demo", .hood), ("lumi.lock.ir.demo", .lock),
+            ("hyd.airer.ir.demo", .airer), ("yeelink.bhf_light.ir.demo", .bathHeater), ("vendor.smoke.ir.demo", .sensor), ("vendor.gas.ir.demo", .sensor),
             ("yeelink.clock.bifrost", .clock), ("yeelight.clock.l1", .clock), ("YEELINK.CLOCK.DEMO", .clock),
             ("vendor.clockless.demo", .other),
+            ("lumi.gateway.mgl03", .gateway), ("lumi.gateway.aqhm01", .gateway), ("LUMI.GATEWAY.DEMO", .gateway),
+            ("vendor.gate.demo", .other), ("vendor.gatewayless.demo", .other),
+            ("yeelink.bhf_light.v15", .bathHeater), ("opple.bhf_light.xgb26", .bathHeater), ("YEELINK.BHF_LIGHT.DEMO", .bathHeater),
+            ("vendor.bhf.demo", .bathHeater), ("vendor.bath-heater.demo", .bathHeater),
+            ("vendor.bath_heater.demo", .bathHeater), ("vendor.bathheater.demo", .bathHeater),
+            ("vendor.bhfless.demo", .other), ("vendor.bath.demo", .other), ("vendor.bathroom.light", .light),
+            ("yunmi.ysj.x1", .waterDispenser), ("viomi.ysj.v1", .waterDispenser), ("YUNMI.YSJ.DEMO", .waterDispenser),
+            ("vendor.water-dispenser.demo", .waterDispenser), ("vendor.water_dispenser.demo", .waterDispenser), ("vendor.waterdispenser.demo", .waterDispenser),
+            ("yunmi.waterpuri.demo", .purifier), ("vendor.water_purifier.demo", .purifier), ("vendor.wp.demo", .purifier),
+            ("vendor.ysjless.demo", .other), ("vendor.ysj.waterpuri.demo", .waterDispenser),
+            ("zhimi.airmonitor.v1", .airMonitor), ("cgllc.airmonitor.s1", .airMonitor), ("cgllc.airmonitor.b1", .airMonitor),
+            ("CGLLC.AIRMONITOR.DEMO", .airMonitor), ("cgllc.airm.cgdn1", .airMonitor), ("cgllc.airm.cgs2", .airMonitor),
+            ("vendor.air-monitor.demo", .airMonitor), ("vendor.air_monitor.demo", .airMonitor),
+            ("yunmai.scales.ms103", .scale), ("yunmai.scales.ms104", .scale), ("yunmai.scales.ms107", .scale),
+            ("xiaomi.scales.ms110", .scale), ("xiaomi.scale.v1", .scale), ("xiaomi.scale.v2", .scale), ("xiaomi.scale_2", .scale),
+            ("YUNMAI.SCALES.DEMO", .scale), ("vendor.scale.demo", .scale), ("vendor.scales.demo", .scale),
+            ("vendor.scale_2.demo", .scale), ("vendor.body-fat.demo", .scale), ("vendor.bodyfat.demo", .scale), ("vendor.body_fat.demo", .scale),
+            ("vendor.scaler.demo", .other), ("vendor.upscale.demo", .other), ("vendor.scaleable.demo", .other),
+            ("xiaomi.printer.scales.demo", .printer), ("lumi.curtain.scales.demo", .curtain),
+            ("xiaomi.fridge.scale.demo", .fridge), ("xiaomi.refrigerator.scales.demo", .fridge),
+            ("xiaomi.dishwasher.scales.demo", .kitchen), ("xiaomi.washer.scales.demo", .washer),
+            ("xiaomi.dryer.scales.demo", .washer), ("xiaomi.wash.scales.demo", .washer),
+            ("xiaomi.waterheater.scales.demo", .waterHeater), ("xiaomi.water_heater.scales.demo", .waterHeater), ("xiaomi.gasheater.scales.demo", .waterHeater),
+            ("zhimi.airpurifier.scales.demo", .airPurifier), ("zhimi.airp.scales.demo", .airPurifier),
+            ("zhimi.air_purifier.scales.demo", .airPurifier), ("zhimi.airfresh.scales.demo", .airPurifier),
+            ("yunmi.ysj.scales.demo", .waterDispenser), ("vendor.water-dispenser.scale.demo", .waterDispenser),
+            ("yunmi.waterpuri.scale.demo", .purifier), ("vendor.wp.scales.demo", .purifier),
+            ("cgllc.airmonitor.scales.demo", .airMonitor), ("cgllc.airm.scale.demo", .airMonitor),
+            ("zhimi.airpurifier.demo", .airPurifier), ("zhimi.airp.demo", .airPurifier),
+            ("vendor.airmless.demo", .other), ("vendor.monitor.demo", .other),
+            ("xiaomi.printer.airmonitor.demo", .printer), ("lumi.curtain.airmonitor.demo", .curtain),
+            ("xiaomi.fridge.airm.demo", .fridge), ("xiaomi.washer.airm.demo", .washer),
+            ("xiaomi.waterheater.airmonitor.demo", .waterHeater), ("zhimi.airpurifier.airm.demo", .airPurifier),
+            ("yunmi.ysj.airm.demo", .waterDispenser),
+            ("xiaomi.printer.ysj.demo", .printer), ("lumi.curtain.ysj.demo", .curtain),
+            ("xiaomi.fridge.ysj.demo", .fridge), ("xiaomi.refrigerator.ysj.demo", .fridge), ("xiaomi.dishwasher.ysj.demo", .kitchen),
+            ("xiaomi.washer.ysj.demo", .washer), ("xiaomi.dryer.ysj.demo", .washer), ("xiaomi.wash.ysj.demo", .washer),
+            ("xiaomi.waterheater.ysj.demo", .waterHeater), ("xiaomi.water_heater.ysj.demo", .waterHeater), ("xiaomi.gasheater.ysj.demo", .waterHeater),
+            ("zhimi.airpurifier.ysj.demo", .airPurifier), ("xiaomi.airp.ysj.demo", .airPurifier),
+            ("xiaomi.air_purifier.ysj.demo", .airPurifier), ("zhimi.airfresh.ysj.demo", .airPurifier),
+            ("yeelink.light.ceiling22", .light), ("zhimi.heater.za1", .heater),
+            ("xiaomi.printer.bhf_light.demo", .printer), ("lumi.curtain.bhf_light.demo", .curtain),
+            ("xiaomi.fridge.bhf_light.demo", .fridge), ("xiaomi.dishwasher.bhf_light.demo", .kitchen),
+            ("xiaomi.washer.bhf_light.demo", .washer), ("xiaomi.waterheater.bhf_light.demo", .waterHeater),
+            ("zhimi.airpurifier.bhf_light.demo", .airPurifier),
+            ("xiaomi.printer.gateway.demo", .printer), ("lumi.curtain.gateway.demo", .curtain),
+            ("xiaomi.fridge.gateway.demo", .fridge), ("xiaomi.washer.gateway.demo", .washer),
+            ("xiaomi.waterheater.gateway.demo", .waterHeater), ("zhimi.airpurifier.gateway.demo", .airPurifier),
+            ("yeelink.light.gateway.demo", .light), ("lumi.sensor.gateway.demo", .sensor),
             ("lumi.sensor_smoke.v1", .sensor), ("jiaoyan.smoke.t1", .sensor), ("LUMI.SENSOR_SMOKE.DEMO", .sensor),
+            ("lumi.sensor_natgas.v1", .sensor), ("lumi.sensor_gas.mcn02", .sensor), ("jiaoyan.gas.t1", .sensor), ("LUMI.SENSOR_NATGAS.DEMO", .sensor),
+            ("xiaomi.gasheater.gas.demo", .waterHeater), ("xiaomi.waterheater.gas.demo", .waterHeater), ("xiaomi.water_heater.gas.demo", .waterHeater),
             ("lumi.sensor_motion.demo", .sensor), ("lumi.sensor_magnet.aq2", .sensor),
             ("lumi.flood.agl02", .sensor), ("miaomiaoce.sensor_ht.t2", .sensor),
             ("xiaomi.printer.smoke.demo", .printer), ("lumi.curtain.smoke.demo", .curtain),

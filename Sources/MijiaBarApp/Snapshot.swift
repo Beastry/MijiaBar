@@ -53,6 +53,17 @@ extension AppModel {
             dev("d36", L("晾衣架", "Clothes airer"), "hyd.airer.demo", L("阳台", "Balcony"), home: "h2"),
             dev("d37", L("闹钟", "Clock"), "yeelink.clock.demo", L("主卧", "Bedroom"), home: "h2"),
             dev("d38", L("烟雾传感器", "Smoke sensor"), "lumi.sensor_smoke.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d39", L("燃气传感器", "Gas sensor"), "lumi.sensor_natgas.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d40", L("网关", "Gateway"), "lumi.gateway.demo", L("客厅", "Living room"), home: "h2"),
+            dev("d41", L("浴霸", "Bath heater"), "yeelink.bhf_light.demo", L("浴室", "Bathroom"), home: "h2"),
+            dev("d42", L("饮水机", "Water dispenser"), "yunmi.ysj.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d43", L("空气检测仪", "Air monitor"), "cgllc.airmonitor.demo", L("客厅", "Living room"), home: "h2"),
+            dev("d44", L("体重秤", "Scale"), "yunmai.scales.demo", L("浴室", "Bathroom"), home: "h2"),
+            dev("d45", L("万能遥控器", "IR remote"), "chuangmi.remote.demo", L("客厅", "Living room"), home: "h2"),
+            dev("d46", L("烤箱", "Oven"), "chunmi.oven.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d47", L("无线开关", "Wireless switch"), "lumi.remote.demo", L("客厅", "Living room"), home: "h2"),
+            dev("d48", L("微波炉", "Microwave"), "chunmi.microwaveoven.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d49", L("宠物喂食器", "Pet feeder"), "mmgg.feeder.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -80,6 +91,7 @@ extension AppModel {
         Recorder.shared.seed("d6", "temperature", Self.demoWave(25.6, 2.2)); Recorder.shared.seed("d6", "humidity", Self.demoWave(58, 6))
         Recorder.shared.seed("d12", "contact", Self.demoToggles()); Recorder.shared.seed("d13", "leak", Self.demoToggles(start: 0))
         Recorder.shared.seed("d38", "smoke", Self.demoToggles(start: 0))
+        Recorder.shared.seed("d39", "gas", Self.demoToggles(start: 0))
         Recorder.shared.seed("d26", "illumination", Self.demoWave(320, 120))
         states["d5"] = DeviceState(values: ["2.1": .bool(true), "11.2": .double(36.5)], spec: plug, legacy: false, source: "cloud")
         let wallSwitch = DeviceSpec(type: "", description: "", services: [S(2, "switch", [
@@ -128,6 +140,63 @@ extension AppModel {
         states["d13"] = DeviceState(values: ["2.1": .bool(true), "3.1": .int(91)], spec: flood, legacy: false, source: "cloud")
         let smoke = DeviceSpec(type: "urn:miot-spec-v2:device:smoke-sensor:0", description: "Smoke sensor", services: [S(2, "smoke-sensor", [P(2, 1, "smoke-detection", "bool", ["read", "notify"])]), battery])
         states["d38"] = DeviceState(values: ["2.1": .bool(false), "3.1": .int(94)], spec: smoke, legacy: false, source: "cloud")
+        let gas = DeviceSpec(type: "urn:miot-spec-v2:device:gas-sensor:0", description: "Gas sensor", services: [
+            S(2, "gas-sensor", [P(2, 1, "gas-leakage", "bool", ["read", "notify"]),
+                              P(2, 2, "gas-concentration", "float", ["read", "notify"], range: [0, 100, 1], unit: "percentage")]), battery])
+        states["d39"] = DeviceState(values: ["2.1": .bool(false), "2.2": .double(1), "3.1": .int(96)], spec: gas, legacy: false, source: "cloud")
+        let gateway = DeviceSpec(type: "urn:miot-spec-v2:device:gateway:0", description: "Gateway", services: [
+            S(2, "light", [P(2, 1, "on", "bool"), P(2, 2, "brightness", "uint8", range: [1, 100, 1], unit: "percentage")])])
+        states["d40"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(80)], spec: gateway, legacy: false, source: "cloud")
+        let bathHeater = DeviceSpec(type: "urn:miot-spec-v2:device:bath-heater:0", description: "Bath heater", services: [
+            S(2, "light", [P(2, 1, "on", "bool"), P(2, 2, "brightness", "uint8", range: [1, 100, 1], unit: "percentage")]),
+            S(3, "ptc-bath-heater", [P(3, 1, "heating", "bool"), P(3, 2, "ventilation", "bool")])])
+        states["d41"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(80), "3.1": .bool(true), "3.2": .bool(false)], spec: bathHeater, legacy: false, source: "cloud")
+        let waterDispenser = DeviceSpec(type: "urn:miot-spec-v2:device:water-dispenser:0", description: "Water dispenser", services: [
+            S(2, "water-dispenser", [P(2, 1, "on", "bool"),
+                P(2, 2, "outlet-temperature", "uint8", ["read", "notify"], range: [0, 100, 1], unit: "celsius"),
+                P(2, 3, "target-temperature", "uint8", range: [25, 95, 5], unit: "celsius"),
+                P(2, 4, "mode", "uint8", opts: [ValueOption(value: 0, description: "Normal"), ValueOption(value: 1, description: "Hot")]),
+                P(2, 5, "physical-controls-locked", "bool"),
+                P(2, 6, "water-level", "uint8", ["read", "notify"], range: [0, 100, 1], unit: "percentage")])])
+        states["d42"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(45), "2.3": .int(45), "2.4": .int(0), "2.5": .bool(true), "2.6": .int(75)], spec: waterDispenser, legacy: false, source: "cloud")
+        let airMonitor = DeviceSpec(type: "urn:miot-spec-v2:device:air-monitor:0", description: "Air monitor", services: [
+            S(2, "air-monitor", [P(2, 1, "pm2.5-density", "float", ["read", "notify"], unit: "μg/m3"),
+                P(2, 2, "temperature", "float", ["read", "notify"], unit: "celsius"),
+                P(2, 3, "relative-humidity", "float", ["read", "notify"], unit: "percentage"),
+                P(2, 4, "co2-density", "uint16", ["read", "notify"], unit: "ppm"),
+                P(2, 5, "tvoc-density", "float", ["read", "notify"], unit: "mg/m³"),
+                P(2, 6, "battery-level", "uint8", ["read", "notify"], unit: "percentage")])])
+        states["d43"] = DeviceState(values: ["2.1": .int(12), "2.2": .double(24.6), "2.3": .int(48), "2.4": .int(620), "2.5": .double(0.12), "2.6": .int(86)], spec: airMonitor, legacy: false, source: "cloud")
+        let scale = DeviceSpec(type: "urn:miot-spec-v2:device:scale:0", description: "Scale", services: [
+            S(2, "scale", [P(2, 1, "weight", "float", ["read", "notify"], unit: "kg"),
+                P(2, 2, "bmi", "float", ["read", "notify"]),
+                P(2, 3, "body-fat", "float", ["read", "notify"], unit: "percentage"),
+                P(2, 4, "battery-level", "uint8", ["read", "notify"], unit: "percentage"),
+                P(2, 5, "unit", "uint8", ["read", "write"], opts: [ValueOption(value: 0, description: "kg"), ValueOption(value: 1, description: "lb")])])])
+        states["d44"] = DeviceState(values: ["2.1": .double(62.4), "2.2": .double(21.6), "2.3": .double(19.8), "2.4": .int(92), "2.5": .int(0)], spec: scale, legacy: false, source: "cloud")
+        let irRemote = DeviceSpec(type: "urn:miot-spec-v2:device:remote-control:0", description: "IR remote", services: [
+            S(2, "remote-control", [P(2, 1, "battery-level", "uint8", ["read", "notify"], unit: "percentage")])])
+        states["d45"] = DeviceState(values: ["2.1": .int(88)], spec: irRemote, legacy: false, source: "cloud")
+        let oven = DeviceSpec(type: "urn:miot-spec-v2:device:oven:0", description: "Oven", services: [
+            S(2, "oven", [P(2, 1, "on", "bool"),
+                P(2, 2, "temperature", "uint16", ["read", "notify"], unit: "celsius"),
+                P(2, 3, "target-temperature", "uint16", range: [40, 230, 5], unit: "celsius"),
+                P(2, 4, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
+                P(2, 5, "left-time", "uint16", ["read", "notify"], unit: "minutes")])])
+        states["d46"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(180), "2.3": .int(200), "2.4": .int(1), "2.5": .int(25)], spec: oven, legacy: false, source: "cloud")
+        let wirelessSwitch = DeviceSpec(type: "urn:miot-spec-v2:device:wireless-switch:0", description: "Wireless switch", services: [
+            S(2, "wireless-switch", [P(2, 1, "battery-level", "uint8", ["read", "notify"], unit: "percentage")])])
+        states["d47"] = DeviceState(values: ["2.1": .int(86)], spec: wirelessSwitch, legacy: false, source: "cloud")
+        let microwave = DeviceSpec(type: "urn:miot-spec-v2:device:microwave-oven:0", description: "Microwave", services: [
+            S(2, "microwave-oven", [P(2, 1, "on", "bool", ["read", "notify"]),
+                P(2, 2, "mode", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
+                P(2, 3, "left-time", "uint16", ["read", "notify"], unit: "seconds")])])
+        states["d48"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(90)], spec: microwave, legacy: false, source: "cloud")
+        let petFeeder = DeviceSpec(type: "urn:miot-spec-v2:device:pet-feeder:0", description: "Pet feeder", services: [
+            S(2, "pet-feeder", [P(2, 1, "on", "bool", ["read", "notify"]),
+                P(2, 2, "food-level", "uint8", ["read", "notify"], unit: "percentage"),
+                P(2, 3, "mode", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")])])])
+        states["d49"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(72), "2.3": .int(0)], spec: petFeeder, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -265,6 +334,16 @@ struct ArtGallery: View {
             ("lock", AnyView(LockArt(locked: true, tint: DeviceCategory.lock.color)), AnyView(LockArt(locked: false, tint: DeviceCategory.lock.color))),
             ("airer", AnyView(AirerArt(lowered: true, lightOn: true, tint: DeviceCategory.airer.color)), AnyView(AirerArt(lowered: false, lightOn: false, tint: DeviceCategory.airer.color))),
             ("clock", AnyView(ClockArt(on: true, tint: DeviceCategory.clock.color)), AnyView(ClockArt(on: false, tint: DeviceCategory.clock.color))),
+            ("gateway", AnyView(GatewayArt(on: true, tint: DeviceCategory.gateway.color)), AnyView(GatewayArt(on: false, tint: DeviceCategory.gateway.color))),
+            ("bath-heater", AnyView(BathHeaterArt(on: true, tint: DeviceCategory.bathHeater.color)), AnyView(BathHeaterArt(on: false, tint: DeviceCategory.bathHeater.color))),
+            ("water-dispenser", AnyView(WaterDispenserArt(on: true, tint: DeviceCategory.waterDispenser.color)), AnyView(WaterDispenserArt(on: false, tint: DeviceCategory.waterDispenser.color))),
+            ("air-monitor", AnyView(AirMonitorArt(on: true, tint: DeviceCategory.airMonitor.color, reading: "12")), AnyView(AirMonitorArt(on: false, tint: DeviceCategory.airMonitor.color))),
+            ("scale", AnyView(ScaleArt(on: true, tint: DeviceCategory.scale.color, reading: "62.4")), AnyView(ScaleArt(on: false, tint: DeviceCategory.scale.color))),
+            ("ir-remote", AnyView(IRRemoteArt(on: true, tint: DeviceCategory.irRemote.color)), AnyView(IRRemoteArt(on: false, tint: DeviceCategory.irRemote.color))),
+            ("oven", AnyView(OvenArt(on: true, tint: DeviceCategory.oven.color)), AnyView(OvenArt(on: false, tint: DeviceCategory.oven.color))),
+            ("wireless-switch", AnyView(WirelessSwitchArt(on: true, tint: DeviceCategory.wirelessSwitch.color)), AnyView(WirelessSwitchArt(on: false, tint: DeviceCategory.wirelessSwitch.color))),
+            ("microwave", AnyView(MicrowaveArt(on: true, tint: DeviceCategory.microwave.color)), AnyView(MicrowaveArt(on: false, tint: DeviceCategory.microwave.color))),
+            ("pet-feeder", AnyView(PetFeederArt(on: true, tint: DeviceCategory.petFeeder.color)), AnyView(PetFeederArt(on: false, tint: DeviceCategory.petFeeder.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -290,6 +369,7 @@ struct ArtGallery: View {
             ("contact", AnyView(ContactSensorArt(on: true, open: true, tint: .mint)), AnyView(ContactSensorArt(on: false, open: nil, tint: .mint))),
             ("leak", AnyView(LeakSensorArt(on: true, wet: true, tint: .mint)), AnyView(LeakSensorArt(on: false, wet: nil, tint: .mint))),
             ("smoke", AnyView(SmokeArt(on: true, alarm: false, tint: .mint)), AnyView(SmokeArt(on: true, alarm: true, tint: .mint))),
+            ("gas", AnyView(GasArt(on: true, alarm: false, tint: .mint)), AnyView(GasArt(on: true, alarm: true, tint: .mint))),
             ("doorbell", AnyView(DoorbellArt(on: true, tint: .purple)), AnyView(DoorbellArt(on: false, tint: .purple))),
             ("air-purifier", AnyView(AirPurifierArt(on: true, level: 0.6, tint: .cyan)), AnyView(AirPurifierArt(on: false, level: 0.6, tint: .cyan))),
             ("generic", AnyView(GenericArt(on: true, tint: .indigo)), AnyView(GenericArt(on: false, tint: .indigo))),
@@ -367,7 +447,7 @@ enum Snapshot {
             m.page = .list
             render(root, out.appendingPathComponent("warmup.png")); wait(10)
             var picks: [Device] = []
-            for c in [DeviceCategory.ac, .light, .plug, .fan, .sensor, .heater, .dehumidifier, .humidifier, .vacuum, .speaker, .camera, .tv, .printer, .purifier, .airPurifier, .other, .kitchen] {
+            for c in [DeviceCategory.ac, .light, .plug, .fan, .sensor, .heater, .dehumidifier, .humidifier, .vacuum, .speaker, .camera, .tv, .printer, .purifier, .waterDispenser, .airPurifier, .other, .kitchen] {
                 if let d = m.devices.first(where: { $0.category == c && $0.isOnline && $0.homeId == m.currentHomeId }) ?? m.devices.first(where: { $0.category == c && $0.isOnline }) ?? m.devices.first(where: { $0.category == c }) { picks.append(d) }
             }
             for d in picks where m.states[d.did] == nil {
@@ -484,6 +564,50 @@ enum Snapshot {
             m.page = .detail("d38"); render(root, f("smoke"))
             m.states["d38"]?.values["2.1"] = .bool(true); render(root, f("smoke-alarm"))
             m.states["d38"]?.values["2.1"] = .bool(false)
+            m.page = .detail("d39"); render(root, f("gas"))
+            m.states["d39"]?.values["2.1"] = .bool(true); render(root, f("gas-alarm"))
+            m.states["d39"]?.values["2.1"] = .bool(false)
+            m.page = .detail("d40"); render(root, f("gateway"))
+            m.states["d40"]?.values["2.1"] = .bool(false); render(root, f("gateway-idle"))
+            m.states["d40"]?.values["2.1"] = .bool(true)
+            m.page = .detail("d41"); render(root, f("bath-heater"))
+            m.states["d41"]?.values["2.1"] = .bool(false); m.states["d41"]?.values["3.1"] = .bool(false)
+            render(root, f("bath-heater-idle"))
+            m.states["d41"]?.values["2.1"] = .bool(true); m.states["d41"]?.values["3.1"] = .bool(true)
+            m.page = .detail("d42"); render(root, f("water-dispenser"))
+            m.states["d42"]?.values["2.1"] = .bool(false); render(root, f("water-dispenser-idle"))
+            m.states["d42"]?.values["2.1"] = .bool(true)
+            m.page = .detail("d43"); render(root, f("air-monitor"))
+            if let index = m.devices.firstIndex(where: { $0.did == "d43" }) {
+                m.devices[index].isOnline = false; render(root, f("air-monitor-idle"))
+                m.devices[index].isOnline = true
+            }
+            m.page = .detail("d44"); render(root, f("scale"))
+            if let index = m.devices.firstIndex(where: { $0.did == "d44" }) {
+                m.devices[index].isOnline = false; render(root, f("scale-idle"))
+                m.devices[index].isOnline = true
+            }
+            m.page = .detail("d45"); render(root, f("ir-remote"))
+            if let index = m.devices.firstIndex(where: { $0.did == "d45" }) {
+                m.devices[index].isOnline = false; render(root, f("ir-remote-idle"))
+                m.devices[index].isOnline = true
+            }
+            m.page = .detail("d46"); render(root, f("oven"))
+            if let index = m.devices.firstIndex(where: { $0.did == "d46" }) {
+                m.devices[index].isOnline = false; render(root, f("oven-idle"))
+                m.devices[index].isOnline = true
+            }
+            m.page = .detail("d47"); render(root, f("wireless-switch"))
+            if let index = m.devices.firstIndex(where: { $0.did == "d47" }) {
+                m.devices[index].isOnline = false; render(root, f("wireless-switch-idle"))
+                m.devices[index].isOnline = true
+            }
+            m.page = .detail("d48"); render(root, f("microwave"))
+            m.states["d48"]?.values["2.1"] = .bool(false); render(root, f("microwave-idle"))
+            m.states["d48"]?.values["2.1"] = .bool(true)
+            m.page = .detail("d49"); render(root, f("pet-feeder"))
+            m.states["d49"]?.values["2.1"] = .bool(false); render(root, f("pet-feeder-idle"))
+            m.states["d49"]?.values["2.1"] = .bool(true)
             m.states["d34"]?.values["2.1"] = .bool(true)
             m.page = .detail("d25"); render(root, f("purifier"))
             m.page = .detail("d26"); render(root, f("motion"))
@@ -504,7 +628,7 @@ enum Snapshot {
             render(GlanceSettingsSection().padding(12).frame(maxHeight: .infinity, alignment: .top).background(Theme.bg).environmentObject(m), f("glance-settings"), size: CGSize(width: 360, height: 300))
             render(MenuLabel(model: m).padding(.horizontal, 10).frame(height: 24).background(.bar).font(.system(size: 13)), f("glance-menubar"), size: CGSize(width: 200, height: 24))
             GlanceStore.shared.items = []
-            m.session = nil; m.qrImage = qr("https://github.com/neardws/MijiaBar"); m.loginStatus = L("打开米家 App 扫一扫，并在手机上确认登录", "Scan with the Mi Home app")
+            m.session = nil; m.qrImage = qr("https://github.com/Beastry/MijiaBar"); m.loginStatus = L("打开米家 App 扫一扫，并在手机上确认登录", "Scan with the Mi Home app")
             render(root, f("login"))
         }
         if liveQR {

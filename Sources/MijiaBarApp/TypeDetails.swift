@@ -14,6 +14,8 @@ struct TypeDetailView: View {
         case .lock: LockDetail(dc: dc)
         case .airer: AirerDetail(dc: dc)
         case .clock: ClockDetail(dc: dc)
+        case .gateway: GatewayDetail(dc: dc)
+        case .bathHeater: BathHeaterDetail(dc: dc)
         case .humidifier: HumidifierDetail(dc: dc)
         case .vacuum: VacuumDetail(dc: dc)
         case .fridge: FridgeDetail(dc: dc)
@@ -36,6 +38,14 @@ struct TypeDetailView: View {
             else if device.form == .mfcp { MfcpDetail(dc: dc) }
             else { CookerDetail(dc: dc) }
         case .purifier: PurifierDetail(dc: dc)
+        case .waterDispenser: WaterDispenserDetail(dc: dc)
+        case .airMonitor: AirMonitorDetail(dc: dc)
+        case .scale: ScaleDetail(dc: dc)
+        case .irRemote: IRRemoteDetail(dc: dc)
+        case .oven: OvenDetail(dc: dc)
+        case .wirelessSwitch: WirelessSwitchDetail(dc: dc)
+        case .microwave: MicrowaveDetail(dc: dc)
+        case .petFeeder: PetFeederDetail(dc: dc)
         case .heater: HeaterDetail(dc: dc)
         case .dehumidifier: DehumidifierDetail(dc: dc)
         case .sensor: SensorDetail(dc: dc)
@@ -92,6 +102,8 @@ struct DeviceStatusCard: View {
     case .lock: LockArt(locked: false, tint: tint)
     case .airer: AirerArt(lowered: false, lightOn: false, tint: tint)
     case .clock: ClockArt(on: false, tint: tint)
+    case .gateway: GatewayArt(on: false, tint: tint)
+    case .bathHeater: BathHeaterArt(on: false, tint: tint)
     case .ac: ACIllustration(on: false, tint: tint)
     case .fan: FanArt(on: false, level: 0.5, swing: false, tint: tint)
     case .light: BulbArt(on: false, brightness: 0.7, kelvin: nil)
@@ -110,6 +122,14 @@ struct DeviceStatusCard: View {
         else if d.form == .mfcp { MfcpArt(cooking: false, tint: tint) }
         else { CookerArt(cooking: false, tint: tint) }
     case .purifier: PurifierArt(on: false, filter: nil, tint: tint)
+    case .waterDispenser: WaterDispenserArt(on: false, tint: tint)
+    case .airMonitor: AirMonitorArt(on: false, tint: tint)
+    case .scale: ScaleArt(on: false, tint: tint)
+    case .irRemote: IRRemoteArt(on: false, tint: tint)
+    case .oven: OvenArt(on: false, tint: tint)
+    case .wirelessSwitch: WirelessSwitchArt(on: false, tint: tint)
+    case .microwave: MicrowaveArt(on: false, tint: tint)
+    case .petFeeder: PetFeederArt(on: false, tint: tint)
     case .heater: HeaterArt(on: false, level: 0.3, tint: tint)
     case .dehumidifier: DehumidifierArt(on: false, level: 0.3, tint: tint)
     case .humidifier: HumidifierArt(on: false, tint: tint)
@@ -120,6 +140,7 @@ struct DeviceStatusCard: View {
         case .contact: ContactSensorArt(on: false, open: nil, tint: tint)
         case .leak: LeakSensorArt(on: false, wet: nil, tint: tint)
         case .smoke: SmokeArt(on: false, alarm: nil, tint: tint)
+        case .gas: GasArt(on: false, alarm: nil, tint: tint)
         default: ThermoArt(temp: nil, tint: tint)
         }
     case .fridge: FridgeArt(on: false, tint: tint)
@@ -291,6 +312,59 @@ struct AirerDetail: View {
                 if let light { PropTile(dc: dc, prop: light, title: L("照明", "Light"), icon: "lightbulb", tint: tint) }
                 if let position { PropTile(dc: dc, prop: position, title: L("当前位置", "Position"), icon: "arrow.up.and.down", tint: tint) }
                 if let drying = dc.p("drying") { PropTile(dc: dc, prop: drying, title: L("烘干", "Drying"), icon: "wind", tint: tint) }
+            }
+        }
+    }
+}
+
+struct BathHeaterDetail: View {
+    @EnvironmentObject var m: AppModel
+    let dc: DC
+    var light: SpecProperty? { dc.p("on", in: "light") ?? dc.p("on") }
+    var power: SpecProperty? { light.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var heating: SpecProperty? { dc.p("heating") ?? dc.p("on", in: "ptc-bath-heater") }
+    var ventilation: SpecProperty? { dc.p("ventilation") }
+    var blow: SpecProperty? { dc.p("blow") }
+    var lightOn: Bool { dc.bool(light) ?? false }
+    var on: Bool { [light, heating, ventilation, blow].contains { dc.bool($0) == true } }
+    var title: String {
+        if dc.bool(heating) == true { return L("加热中", "Heating") }
+        if dc.bool(ventilation) == true { return L("换气中", "Ventilating") }
+        if dc.bool(blow) == true { return L("吹风中", "Blowing") }
+        return lightOn ? L("照明已开", "Light on") : L("已关闭", "Off")
+    }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("浴霸", "Bath heater"),
+                  powerOn: dc.bool(light), onPower: power.map { prop in { m.write(device, prop.key, .bool(!lightOn)) } }) {
+            BathHeaterArt(on: on, tint: tint)
+        } content: {
+            if let brightness = primarySliderProp(dc) { PropSlider(dc: dc, prop: brightness, colors: [.gray, tint], enabled: lightOn) }
+            HStack(spacing: 8) {
+                if let heating { PropTile(dc: dc, prop: heating, title: L("加热", "Heating"), icon: "flame", tint: tint) }
+                if let ventilation { PropTile(dc: dc, prop: ventilation, title: L("换气", "Ventilation"), icon: "arrow.triangle.2.circlepath", tint: tint) }
+                if let blow { PropTile(dc: dc, prop: blow, title: L("吹风", "Blow"), icon: "wind", tint: tint) }
+            }
+        }
+    }
+}
+
+struct GatewayDetail: View {
+    @EnvironmentObject var m: AppModel
+    let dc: DC
+    var light: SpecProperty? { dc.p("on", in: "light") ?? dc.p("on") ?? dc.spec?.mainOnProperty }
+    var power: SpecProperty? { light.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var on: Bool { dc.bool(light) ?? false }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: on ? L("已开启", "On") : L("已关闭", "Off"),
+                  subtitle: L("网关", "Gateway"), powerOn: dc.bool(light),
+                  onPower: power.map { prop in { m.write(device, prop.key, .bool(!on)) } }) {
+            GatewayArt(on: on, tint: tint)
+        } content: {
+            if let brightness = primarySliderProp(dc) { PropSlider(dc: dc, prop: brightness, colors: [.gray, tint], enabled: on) }
+            HStack(spacing: 8) {
+                if let brightness = dc.p("brightness") { PropTile(dc: dc, prop: brightness, title: L("亮度", "Brightness"), icon: "sun.max", tint: tint) }
             }
         }
     }
@@ -586,6 +660,218 @@ struct KettleDetail: View {
             }
             if let target = dc.p("target-temperature"), target.writable, target.range != nil {
                 PropSlider(dc: dc, prop: target, colors: [tint.opacity(0.3), tint], enabled: d.isOnline)
+            }
+        }
+    }
+}
+
+struct OvenDetail: View {
+    @EnvironmentObject var model: AppModel
+    let dc: DC
+    var power: SpecProperty? { dc.p("on", in: "oven") ?? dc.p("on") }
+    var writablePower: SpecProperty? { power.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var temperature: SpecProperty? { dc.p("temperature") }
+    var target: SpecProperty? { dc.p("target-temperature") }
+    var mode: SpecProperty? { dc.p("mode") }
+    var status: SpecProperty? { dc.p("status") }
+    var remaining: SpecProperty? { dc.p("left-time") ?? dc.p("remaining-time") }
+    var reading: SpecProperty? { [temperature, target].compactMap { $0 }.first { dc.num($0) != nil } }
+    var activity: [String] {
+        [status, mode].compactMap { prop -> String? in
+            guard let prop, let value = dc.v(prop) else { return nil }
+            return prop.options?.first { Double($0.value) == value.doubleValue }?.description.lowercased() ?? value.description.lowercased()
+        }
+    }
+    var preheating: Bool { activity.contains { ["preheat", "preheating", "pre-heating", "pre heating", "预热", "预热中", "預熱", "預熱中"].contains($0) } }
+    var on: Bool {
+        let idle = activity.contains { ["idle", "off", "standby", "待机", "待機"].contains($0) }
+        return dc.device.isOnline && !idle && (dc.bool(power) ?? (preheating || activity.contains { ["cooking", "baking", "heating", "working", "running"].contains($0) }))
+    }
+    var title: String {
+        if !dc.device.isOnline { return L("离线", "Offline") }
+        if dc.bool(power) == false { return L("已关闭", "Off") }
+        if preheating { return L("预热中", "Preheating") }
+        if let powered = dc.bool(power) { return powered ? L("已开启", "On") : L("已关闭", "Off") }
+        return L("在线", "Online")
+    }
+    var readingCaption: String { reading?.name == "target-temperature" ? L("目标温度", "Target temperature") : reading != nil ? L("温度", "Temperature") : L("模式", "Mode") }
+    var readouts: [(String, String?)] {
+        [("slider.horizontal.3", dc.text(mode).map { L("模式", "Mode") + " " + $0 }),
+         ("clock", remaining.flatMap { prop in dc.text(prop).map { L("剩余时间", "Remaining") + " " + $0 + unitText(prop) } }),
+         ("thermometer.medium", dc.num(target).map { L("目标温度", "Target temperature") + " " + fmt1($0) + "°C" }),
+         ("info.circle", dc.text(status))]
+    }
+    var settings: [SpecProperty] { [mode].compactMap { $0 }.filter { $0.writable && ($0.format == "bool" || !($0.options ?? []).isEmpty) } }
+    var sliders: [SpecProperty] { [target, temperature].compactMap { $0 }.filter { $0.writable && $0.range != nil && $0.options?.isEmpty != false } }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("烤箱", "Oven"),
+                  powerOn: writablePower.flatMap { dc.bool($0) }, onPower: writablePower.map { prop in { model.write(device, prop.key, .bool(!(dc.bool(prop) ?? false))) } }) {
+            OvenArt(on: on, tint: tint)
+        } content: {
+            BigValue(value: reading.flatMap { dc.num($0).map { fmt1($0) } } ?? dc.text(mode), unit: reading == nil ? "" : "°C", caption: readingCaption, dim: !on)
+            ReadoutRow(items: readouts, tint: tint)
+            HStack(spacing: 8) {
+                ForEach(settings, id: \.key) { prop in
+                    PropTile(dc: dc, prop: prop, title: dc.label(prop), icon: "slider.horizontal.3", tint: tint)
+                }
+            }
+            ForEach(sliders, id: \.key) { prop in
+                PropSlider(dc: dc, prop: prop, colors: [tint.opacity(0.3), tint], enabled: device.isOnline)
+            }
+        }
+    }
+}
+
+struct WirelessSwitchDetail: View {
+    @EnvironmentObject var m: AppModel
+    let dc: DC
+    var power: SpecProperty? { dc.p("on") }
+    var writablePower: SpecProperty? { power.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var on: Bool { dc.device.isOnline && (dc.bool(power) ?? true) }
+    var title: String {
+        guard dc.device.isOnline else { return L("离线", "Offline") }
+        return dc.bool(power).map { $0 ? L("已开启", "On") : L("已关闭", "Off") } ?? L("在线", "Online")
+    }
+    var battery: String? { dc.num(dc.p("battery-level")).map { L("电量", "Battery") + " " + fmt1($0) + "%" } }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("无线开关", "Wireless switch"),
+                  powerOn: dc.bool(power), onPower: writablePower.map { prop in { m.write(device, prop.key, .bool(!on)) } }) {
+            WirelessSwitchArt(on: on, tint: tint)
+        } content: {
+            BigValue(value: title, unit: "", caption: L("状态", "Status"), dim: !on)
+            ReadoutRow(items: [("battery.75percent", battery)], tint: tint)
+        }
+    }
+}
+
+struct IRRemoteDetail: View {
+    let dc: DC
+    var on: Bool { dc.device.isOnline && (dc.bool(dc.p("on", in: "remote-control")) ?? true) }
+    var title: String { dc.device.isOnline ? L("在线", "Online") : L("离线", "Offline") }
+    var battery: String? { dc.num(dc.p("battery-level")).map { L("电量", "Battery") + " " + fmt1($0) + "%" } }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("万能遥控器", "IR remote")) {
+            IRRemoteArt(on: on, tint: tint)
+        } content: {
+            BigValue(value: title, unit: "", caption: L("状态", "Status"), dim: !on)
+            ReadoutRow(items: [("battery.75percent", battery)], tint: tint)
+        }
+    }
+}
+
+// MARK: 空气检测仪
+struct ScaleDetail: View {
+    let dc: DC
+    var weight: SpecProperty? { dc.p("weight") }
+    var reading: SpecProperty? { [weight, dc.p("bmi")].compactMap { $0 }.first { dc.num($0) != nil } }
+    var on: Bool { dc.device.isOnline }
+    var title: String { reading != nil ? L("最近读数", "Last reading") : on ? L("在线", "Online") : L("离线", "Offline") }
+    var readingUnit: String { reading?.name == "weight" ? "kg" : "" }
+    var unit: SpecProperty? { dc.p("unit") }
+    var heartRateDetection: SpecProperty? { dc.p("heart-rate-detection") }
+    var settings: [SpecProperty] {
+        [unit, heartRateDetection].compactMap { $0 }.filter { $0.writable && ($0.format == "bool" || !($0.options ?? []).isEmpty) }
+    }
+    func readout(_ name: String, _ label: String, _ unit: String) -> String? {
+        dc.num(dc.p(name)).map { label + " " + fmt1($0) + unit }
+    }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("体重秤", "Scale")) {
+            ScaleArt(on: on, tint: tint, reading: dc.num(weight).map { fmt1($0) })
+        } content: {
+            BigValue(value: dc.num(reading).map { fmt1($0) }, unit: readingUnit,
+                     caption: reading?.name == "bmi" ? "BMI" : L("体重", "Weight"), dim: !on)
+            ReadoutRow(items: [("scalemass", readout("bmi", "BMI", "")),
+                               ("percent", readout("body-fat", L("体脂", "Body fat"), "%")),
+                               ("figure.stand", readout("muscle", L("肌肉", "Muscle"), dc.p("muscle").map { " " + unitText($0) } ?? ""))], tint: tint)
+            ReadoutRow(items: [("heart", readout("heart-rate", L("心率", "Heart rate"), " bpm")),
+                               ("waveform.path", readout("impedance", L("阻抗", "Impedance"), " Ω")),
+                               ("battery.75percent", readout("battery-level", L("电量", "Battery"), "%"))], tint: tint)
+            ReadoutRow(items: [("ruler", dc.text(unit).map { L("单位", "Unit") + " " + $0 })], tint: tint)
+            ForEach(settings, id: \.key) { prop in
+                PropTile(dc: dc, prop: prop, title: prop.name == "unit" ? L("单位", "Unit") : L("心率检测", "Heart-rate detection"),
+                         icon: prop.name == "unit" ? "ruler" : "heart", tint: tint)
+            }
+        }
+    }
+}
+
+struct AirMonitorDetail: View {
+    let dc: DC
+    var reading: SpecProperty? { dc.p("pm2.5-density") ?? dc.p("co2-density") ?? dc.p("air-quality-index") ?? dc.p("air-quality") ?? dc.p("temperature") }
+    var screen: SpecProperty? { dc.p("on", in: "screen") }
+    var on: Bool { dc.device.isOnline && (dc.bool(screen) ?? true) }
+    var title: String { dc.device.isOnline ? L("监测中", "Monitoring") : L("离线", "Offline") }
+    var readingCaption: String { reading?.name == "co2-density" ? "CO₂" : reading.map { dc.label($0) } ?? L("空气质量指数", "Air quality index") }
+    var readingUnit: String {
+        switch reading?.name {
+        case "pm2.5-density": return "µg/m³"
+        case "co2-density": return "ppm"
+        case "temperature": return "°C"
+        default: return ""
+        }
+    }
+    func readout(_ name: String, _ label: String, _ unit: String) -> String? {
+        dc.num(dc.p(name)).map { label + " " + fmt1($0) + unit }
+    }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: device.isOnline, title: title, subtitle: L("空气检测仪", "Air monitor")) {
+            AirMonitorArt(on: on, tint: tint, reading: dc.num(dc.p("pm2.5-density") ?? dc.p("air-quality-index") ?? dc.p("air-quality")).map { fmt1($0) },
+                          label: dc.p("pm2.5-density") != nil ? "PM2.5" : "AQI")
+        } content: {
+            BigValue(value: dc.num(reading).map { fmt1($0) }, unit: readingUnit,
+                     caption: readingCaption, dim: !device.isOnline)
+            ReadoutRow(items: [("thermometer.medium", readout("temperature", L("温度", "Temperature"), "°C")),
+                               ("humidity.fill", readout("relative-humidity", L("湿度", "Humidity"), "%")),
+                               ("aqi.medium", readout("co2-density", "CO₂", " ppm"))], tint: tint)
+            ReadoutRow(items: [("aqi.medium", readout("tvoc-density", "TVOC", dc.p("tvoc-density").map { " " + unitText($0) } ?? "")),
+                               ("aqi.medium", readout("pm10-density", "PM10", " µg/m³")),
+                               ("battery.75percent", readout("battery-level", L("电量", "Battery"), "%"))], tint: tint)
+            if let screen, screen.format == "bool", screen.writable {
+                PropTile(dc: dc, prop: screen, title: L("屏幕", "Screen"), icon: "display", tint: tint)
+            }
+        }
+    }
+}
+
+struct WaterDispenserDetail: View {
+    @EnvironmentObject var model: AppModel
+    let dc: DC
+    var power: SpecProperty? { dc.p("on", in: "water-dispenser") ?? dc.p("on") }
+    var writablePower: SpecProperty? { power.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }
+    var temperature: SpecProperty? { dc.p("outlet-temperature") ?? dc.p("temperature") }
+    var target: SpecProperty? { dc.p("target-temperature") }
+    var mode: SpecProperty? { dc.p("mode") }
+    var childLock: SpecProperty? { dc.p("physical-controls-locked") ?? dc.p("child-lock") }
+    var temperatureLabel: String { temperature?.name == "outlet-temperature" ? L("出水温度", "Outlet temperature") : L("温度", "Temperature") }
+    var on: Bool { dc.bool(power) ?? false }
+    var title: String { on ? L("已开启", "On") : L("已关闭", "Off") }
+    var body: some View {
+        let device = dc.device, tint = device.category.color
+        TypeShell(device: device, tint: tint, isOn: on, title: title, subtitle: L("饮水机", "Water dispenser"),
+                  powerOn: dc.bool(power), onPower: writablePower.map { prop in { model.write(device, prop.key, .bool(!on)) } }) {
+            WaterDispenserArt(on: on, tint: tint)
+        } content: {
+            if let reading = temperature ?? target {
+                BigValue(value: dc.num(reading).map { "\(Int($0))" }, unit: "°C", caption: temperature == nil ? L("目标温度", "Target temperature") : temperatureLabel)
+            }
+            ReadoutRow(items: [("drop", dc.text(dc.p("tds-out") ?? dc.p("tds")).map { "TDS " + $0 + " ppm" }),
+                               ("waterbottle", dc.p("water-level").flatMap { prop in dc.text(prop).map { L("水位", "Water level") + " " + $0 + unitText(prop) } })], tint: tint)
+            HStack(spacing: 8) {
+                PropTile(dc: dc, prop: target, title: L("目标温度", "Target temperature"), icon: "thermometer.medium", tint: tint)
+                if let temperature, temperature.writable {
+                    PropTile(dc: dc, prop: temperature, title: temperatureLabel, icon: "thermometer.medium", tint: tint)
+                }
+                PropTile(dc: dc, prop: mode, title: L("模式", "Mode"), icon: "slider.horizontal.3", tint: tint)
+                PropTile(dc: dc, prop: childLock, title: L("童锁", "Child lock"), icon: "lock", tint: tint)
+            }
+            ForEach([target, temperature].compactMap { $0 }.filter { $0.writable && $0.range != nil && $0.options?.isEmpty != false }, id: \.key) { prop in
+                PropSlider(dc: dc, prop: prop, colors: [tint.opacity(0.3), tint], enabled: device.isOnline)
             }
         }
     }
@@ -931,6 +1217,7 @@ struct SensorDetail: View {
         if dc.p("contact-state") != nil || d.form == .contact { ContactSensorDetail(dc: dc) }
         else if dc.p("submersion-state") != nil || d.form == .leak { LeakSensorDetail(dc: dc) }
         else if dc.p("smoke-detection") != nil || d.form == .smoke { SmokeSensorDetail(dc: dc) }
+        else if dc.p("gas-leakage") != nil || dc.p("gas-concentration") != nil || d.form == .gas { GasSensorDetail(dc: dc) }
         else if dc.p("temperature") == nil { MotionSensorDetail(dc: dc) } else {
         TypeShell(device: d, tint: tint, isOn: d.isOnline, title: d.isOnline ? L("在线", "Online") : L("离线", "Offline"), subtitle: L("传感器", "Sensor")) {
             ThermoArt(temp: t, tint: tint)
@@ -996,6 +1283,24 @@ struct LeakSensorDetail: View {
         } content: {
             ReadoutRow(items: [("battery.75percent", dc.num(dc.p("battery-level")).map { L("电量 ", "Battery ") + "\(Int($0))%" })], tint: tint)
             SensorHistoryCard(device: d, metric: "leak", title: L("浸水记录", "Leak history"), style: .state(on: L("检测到浸水", "Water detected"), off: L("恢复正常", "Dry again")), tint: .orange)
+        }
+    }
+}
+
+struct GasSensorDetail: View {
+    let dc: DC
+    var body: some View {
+        let d = dc.device, alarm = dc.gasAlarm
+        let tint = alarm == true ? Color.orange : Color.mint
+        let title = !d.isOnline ? L("离线", "Offline") : alarm.map { $0 ? L("检测到燃气", "Gas detected") : L("无燃气泄漏", "No gas leak") } ?? L("在线", "Online")
+        TypeShell(device: d, tint: tint, isOn: d.isOnline, title: title, subtitle: L("燃气传感器", "Gas sensor")) {
+            GasArt(on: d.isOnline, alarm: alarm, tint: tint)
+        } content: {
+            if let concentration = dc.p("gas-concentration") {
+                BigValue(value: dc.num(concentration).map { fmt1($0) }, unit: concentration.unit == "percentage" ? "%" : "%LEL", caption: L("燃气浓度", "Gas concentration"))
+            }
+            ReadoutRow(items: [("battery.75percent", dc.num(dc.p("battery-level")).map { L("电量 ", "Battery ") + "\(Int($0))%" })], tint: tint)
+            SensorHistoryCard(device: d, metric: "gas", title: L("燃气记录", "Gas history"), style: .state(on: L("检测到燃气", "Gas detected"), off: L("恢复正常", "Clear again")), tint: .orange)
         }
     }
 }

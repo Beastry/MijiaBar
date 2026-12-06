@@ -4,18 +4,116 @@ import MijiaCore
 @testable import MijiaBarApp
 
 @Suite @MainActor struct TypeDetailTests {
+    @Test func petFeederDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d49" })
+        var state = try #require(model.states[device.did])
+        #expect(device.model == "mmgg.feeder.demo" && device.category == .petFeeder && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(!model.devices.contains { $0.homeId == "h1" && $0.category == .petFeeder })
+        #expect(device.icon == "pawprint" && zhCategory(device.category) == L("宠物喂食器", "Pet feeder"))
+        #expect(device.category.color == Color(red: 0.76, green: 0.52, blue: 0.36))
+        #expect(DeviceCategory.allCases.filter { $0 != .petFeeder }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .petFeeder) == .badge && HouseChipStyle.tint(.petFeeder) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:pet-feeder:0")
+        #expect(ArtGallery.rows.filter { $0.0 == "pet-feeder" }.count == 1)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> PetFeederArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = PetFeederDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.readingValue == "72" && detail.readingUnit == "%" && detail.readingCaption == L("剩余粮量", "Food remaining"))
+            #expect(detail.readouts[0].1 != nil && detail.readouts.dropFirst().allSatisfy { $0.1 == nil })
+            #expect(detail.writablePower == nil && detail.settings.isEmpty && detail.sliders.isEmpty)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: PetFeederDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: PetFeederArt.self))
+            #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: WaterDispenserArt.self) && !contains(shell, type: CookerArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> PetFeederArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: PetFeederArt.self))
+        #expect(!contains(idle, type: GenericArt.self) && !contains(idle, type: WaterDispenserArt.self) && !contains(idle, type: CookerArt.self))
+        func feederArt(_ value: Any) -> PetFeederArt? {
+            if let art = value as? PetFeederArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { feederArt($0.value) }.first
+        }
+        #expect(try #require(feederArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = PetFeederDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off"))
+        #expect(off.readingValue == "72")
+    }
+
+    @Test func petFeederUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "vendor.feeder.demo", isOnline: true)
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> PetFeederDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "pet-feeder", "properties": properties]]])
+            return PetFeederDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "food-level", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1], "unit": "percentage"],
+            ["iid": 3, "type": "next-feeding-time", "format": "string", "access": ["read"]],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 5, "type": "feeding-measure", "format": "uint8", "access": ["read", "write"], "value-range": [1, 10, 1]],
+            ["iid": 6, "type": "feeding-plan", "format": "string", "access": ["read"]],
+            ["iid": 7, "type": "status", "format": "uint8", "access": ["read"], "value-list": [["value": 0, "description": "Idle"]]]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(65), "2.3": .string("18:30"), "2.4": .int(0), "2.5": .int(3), "2.6": .string("08:00 / 18:30"), "2.7": .int(0)]
+        let full = detail(properties, values)
+        #expect(full.writablePower?.key == "2.1" && full.on)
+        #expect(full.readingValue == "65" && full.readingUnit == "%")
+        #expect(full.settings.map(\.name) == ["mode"] && full.sliders.map(\.name) == ["feeding-measure"])
+        #expect(full.readouts.prefix(5).allSatisfy { $0.1 != nil })
+        values.removeValue(forKey: "2.2")
+        #expect(detail(properties, values).readingValue == "18:30")
+        #expect(detail(properties, values).readingCaption == L("下次喂食", "Next meal"))
+        values["2.3"] = .null
+        #expect(detail(properties, values).readingValue == "08:00 / 18:30")
+        #expect(detail(properties, values).readingCaption == L("喂食计划", "Feeding schedule"))
+        values.removeValue(forKey: "2.6")
+        #expect(detail(properties, values).readingCaption == L("模式", "Mode"))
+        values.removeValue(forKey: "2.4")
+        #expect(detail(properties, values).readingValue == "3" && detail(properties, values).readingCaption == L("喂食份量", "Portion"))
+        let readOnly = properties.map { property -> [String: Any] in
+            var result = property; result["access"] = ["read"]; return result
+        }
+        #expect(detail(readOnly, values).writablePower == nil && detail(readOnly, values).settings.isEmpty && detail(readOnly, values).sliders.isEmpty)
+        let empty = detail([], [:])
+        #expect(empty.title == L("在线", "Online") && !empty.on && empty.readingValue == nil)
+        #expect(empty.power == nil && empty.writablePower == nil && empty.settings.isEmpty && empty.sliders.isEmpty)
+        #expect(empty.readouts.allSatisfy { $0.1 == nil })
+        let noSpec = PetFeederDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+        #expect(noSpec.reading == nil && noSpec.writablePower == nil && noSpec.sliders.isEmpty)
+        let enumFood = detail([["iid": 2, "type": "remaining-food", "format": "uint8", "access": ["read"],
+                               "value-list": [["value": 1, "description": "Low"]]]], ["2.2": .int(1)])
+        #expect(enumFood.readingValue == trValue("Low") && enumFood.readingUnit == "")
+        let portionOptions = detail([["iid": 5, "type": "portion", "format": "uint8", "access": ["read", "write"],
+                                    "value-list": [["value": 1, "description": "Small"]]]], ["2.5": .int(1)])
+        #expect(portionOptions.settings.map(\.name) == ["portion"] && portionOptions.sliders.isEmpty)
+    }
+
     @Test func dedicatedDemoDevicesAndArt() throws {
         let model = AppModel(mock: true)
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 46)
+        #expect(ArtGallery.rows.count == 47)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
     }
 

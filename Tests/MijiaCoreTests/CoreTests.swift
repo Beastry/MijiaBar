@@ -2,6 +2,40 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct PetFeederCategoryTests {
+    @Test func feederModels() {
+        for model in ["mmgg.feeder.fi1", "mmgg.feeder.in", "xiaomi.feeder.pi2001", "petoneer.feeder.plus", "MMGG.FEEDER.FI1",
+                      "vendor.feeder.demo", "vendor.petfeeder.demo", "vendor.pet-feeder.demo", "vendor.pet_feeder.demo"] {
+            #expect(DeviceCategory.guess(model) == .petFeeder)
+        }
+        for model in ["vendor.waterer.demo", "vendor.pet_water.demo", "vendor.litter.demo", "vendor.feed.demo", "vendor.feedback.demo"] {
+            #expect(DeviceCategory.guess(model) == .other)
+        }
+        #expect(DeviceCategory.petFeeder.rawValue == "pet-feeder")
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (model, category) in [("xiaomi.printer.feeder.demo", DeviceCategory.printer), ("lumi.curtain.feeder.demo", .curtain),
+            ("xiaomi.fridge.feeder.demo", .fridge), ("xiaomi.washer.feeder.demo", .washer), ("xiaomi.waterheater.feeder.demo", .waterHeater),
+            ("zhimi.airpurifier.feeder.demo", .airPurifier), ("yunmi.ysj.feeder.demo", .waterDispenser), ("cgllc.airmonitor.feeder.demo", .airMonitor),
+            ("yunmai.scales.feeder.demo", .scale), ("chunmi.cooker.feeder.demo", .kitchen), ("chunmi.oven.feeder.demo", .oven),
+            ("chunmi.microwaveoven.feeder.demo", .microwave), ("chuangmi.camera.feeder.demo", .camera),
+            ("yunmi.waterpuri.feeder.demo", .purifier), ("xiaomi.ac.feeder.demo", .ac), ("roborock.vacuum.feeder.demo", .vacuum),
+            ("deerma.humidifier.feeder.demo", .humidifier), ("yeelink.bhf_light.feeder.demo", .bathHeater), ("zhimi.heater.feeder.demo", .heater),
+            ("dmaker.derh.feeder.demo", .dehumidifier), ("xiaomi.fan.feeder.demo", .fan), ("cuco.plug.feeder.demo", .plug),
+            ("yeelink.light.feeder.demo", .light), ("lumi.sensor.feeder.demo", .sensor), ("xiaomi.tv.feeder.demo", .tv),
+            ("xiaomi.speaker.feeder.demo", .speaker), ("yunmi.hood.feeder.demo", .hood), ("lumi.lock.feeder.demo", .lock),
+            ("hyd.airer.feeder.demo", .airer), ("yeelink.clock.feeder.demo", .clock), ("xiaomi.gateway.feeder.demo", .gateway),
+            ("chuangmi.remote.feeder.demo", .irRemote), ("lumi.remote.feeder.demo", .wirelessSwitch),
+            ("vendor.dishwasher.feeder.demo", .kitchen), ("viomi.ihcooker.feeder.demo", .kitchen), ("vendor.juicer.feeder.demo", .kitchen),
+            ("vendor.mfcp.feeder.demo", .kitchen), ("vendor.kettle.feeder.demo", .kitchen),
+            ("chunmi.microwaveoven.x1", .microwave), ("vendor.microwave.demo", .microwave), ("chunmi.oven.x02", .oven),
+            ("yunmi.ysj.demo", .waterDispenser), ("chunmi.cooker.normal1", .kitchen)] {
+            #expect(DeviceCategory.guess(model) == category)
+        }
+    }
+}
+
 @Suite struct PropValueTests {
     @Test func parsesCommandLineLiterals() {
         #expect(PropValue.parse("true") == .bool(true))

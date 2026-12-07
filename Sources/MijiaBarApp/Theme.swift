@@ -73,6 +73,7 @@ extension DeviceCategory {
         case .wirelessSwitch: return "button.programmable"
         case .microwave: return "microwave"
         case .petFeeder: return "pawprint"
+        case .petWaterer: return "drop.halffull"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -110,6 +111,7 @@ extension DeviceCategory {
         case .wirelessSwitch: return Color(red: 0.70, green: 0.42, blue: 0.48)
         case .microwave: return Color(red: 0.58, green: 0.46, blue: 0.28)
         case .petFeeder: return Color(red: 0.76, green: 0.52, blue: 0.36)
+        case .petWaterer: return Color(red: 0.25, green: 0.54, blue: 0.60)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown

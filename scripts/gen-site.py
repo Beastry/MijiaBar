@@ -14,7 +14,7 @@ import html, json, os, re, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 APP_LANGS = [('en', 'English'), ('zh-Hans', '简体中文'), ('zh-Hant', '繁體中文')]
-SITE = 'https://www.neardws.com/MijiaBar/'
+SITE = 'https://beastry.app/mijiabar/'
 # 截图、插画、分享图放在 R2（neardws-files 桶 mijiabar/site/），不进仓库；上传见 docs/assets/README.md
 CDN = 'https://files.neardws.com/mijiabar/site'
 REPO = 'https://github.com/Beastry/MijiaBar'

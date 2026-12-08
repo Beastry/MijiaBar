@@ -53,7 +53,7 @@ DMG 压缩、文件系统分配与签名都会影响最终大小。本次仅测�
 
 | 键 | 值 |
 | --- | --- |
-| `SUFeedURL` | `https://www.neardws.com/MijiaBar/appcast.xml` |
+| `SUFeedURL` | `https://beastry.github.io/MijiaBar/appcast.xml`（GitHub Pages 上的 `docs/appcast.xml`） |
 | `SUPublicEDKey` | `CCM7RPQimyjvvf3oCtszbmQ1hQArwEl1FwPQTVLolb4=`（公钥，可提交） |
 
 **私钥**保存在维护者机器上，并可配置为仓库 Actions secret（不进入源码）：
@@ -70,7 +70,7 @@ Keychain 账户名：`mijiabar`。切勿把私钥或 `~/mijiabar-private/` 提�
 2. 工作流在 `macos-15` / Xcode 16 上签名、公证、staple 并验证 DMG；产物名带版本和 `adhoc` / `signed` / `notarized` 模式。只有公证成功且 `draft-release=true` 时才附加到 `v<version>` **草稿**。已有草稿只覆盖资产；已有正式发布则失败，不修改它。
 3. 维护者下载产物核对 DMG、SHA-256、`notary.log` 和生成的 `appcast.xml`（需要 Sparkle secret），审核发布说明后，**手动发布草稿**。工作流从不发布、不推 tag；新草稿用所选提交作为目标，正式发布时由人确认 tag。关闭 `draft-release` 时仅保留 Actions 产物。
 4. Release 正式可下载后，维护者将产物中的 `appcast.xml` 放回 `docs/appcast.xml`，把 `docs/VERSION` 更新为相同版本，再运行 `python3 scripts/gen-site.py`。将这三个部分（feed、VERSION、生成的 `docs/index.html` / `docs/zh-CN.html`）提交并推送到 `main`，Pages 才会提供新的更新 feed。**不要提前提交指向草稿资产的 appcast**；工作流不自动提交这些文件。
-5. 已安装带 Sparkle 构建的用户可自动或手动检查到更新。enclosure 现使用 `https://github.com/Beastry/MijiaBar/releases/download/v<version>/…`；旧的 `neardws/MijiaBar` 下载链接仍重定向。网站与 feed 地址不变。
+5. 已安装带 Sparkle 构建的用户可自动或手动检查到更新。enclosure 现使用 `https://github.com/Beastry/MijiaBar/releases/download/v<version>/…`；旧的 `neardws/MijiaBar` 下载链接仍重定向。应用内 feed 由 GitHub Pages 提供：`https://beastry.github.io/MijiaBar/appcast.xml`（`generate_appcast` 的 `--link` 与 feed 内 `<link>` 指向产品站 `https://beastry.app/mijiabar/`）。旧的 `www.neardws.com` 个人站 feed 已 404；早于本次修改构建、仍指向该地址的已安装版本不会自动迁移，需要维护者另行处理重定向或由用户重装含新 `SUFeedURL` 的构建。
 
 PR 仅在 Release workflow、打包 / appcast / 校验及 Sparkle 获取脚本变化时进行 ad-hoc dry run，**不使用 secrets**。原 `build.yml` 继续构建 unsigned DMG，并在 tag 上附加 `-unsigned` 资产；Release workflow 不监听 tag push，避免两条工作流竞争签名资产。
 
@@ -148,4 +148,4 @@ gh api repos/Beastry/MijiaBar/pages -X POST \
   -F 'source[path]=/docs'
 ```
 
-公开地址：<https://www.neardws.com/MijiaBar/>
+公开地址：产品站 <https://beastry.app/mijiabar/>；GitHub Pages <https://beastry.github.io/MijiaBar/>（应用内更新 feed 为 <https://beastry.github.io/MijiaBar/appcast.xml>）。

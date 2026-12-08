@@ -34,7 +34,7 @@ if [ -f "$NOTES" ]; then cp "$NOTES" "$STAGE/MijiaBar-$VERSION.md"; fi
 "$SP/bin/generate_appcast" \
   --ed-key-file "$KEY" \
   --download-url-prefix "${DOWNLOAD_URL%/*}/" \
-  --link "https://www.neardws.com/MijiaBar/" \
+  --link "https://beastry.app/mijiabar/" \
   --embed-release-notes \
   -o "$STAGE/appcast.xml" \
   "$STAGE"

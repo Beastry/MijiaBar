@@ -4,6 +4,118 @@ import MijiaCore
 @testable import MijiaBarApp
 
 @Suite @MainActor struct TypeDetailTests {
+    @Test func petWatererUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "vendor.pet_waterer.demo", isOnline: true)
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> PetWatererDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "pet-waterer", "properties": properties]]])
+            return PetWatererDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "water-level", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1], "unit": "percentage"],
+            ["iid": 3, "type": "filter-life-level", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1], "unit": "percentage"],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 5, "type": "status", "format": "uint8", "access": ["read"], "value-list": [["value": 0, "description": "Idle"]]],
+            ["iid": 6, "type": "battery-level", "format": "uint8", "access": ["read"], "unit": "percentage"],
+            ["iid": 7, "type": "physical-controls-locked", "format": "bool", "access": ["read", "write"]],
+            ["iid": 8, "type": "indicator-light", "format": "bool", "access": ["read", "write"]]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(65), "2.3": .int(90), "2.4": .int(0),
+                                          "2.5": .int(0), "2.6": .int(80), "2.7": .bool(false), "2.8": .bool(true)]
+        let full = detail(properties, values)
+        #expect(full.writablePower?.key == "2.1" && full.on)
+        #expect(Mirror(reflecting: full.body).children.first { $0.label == "onPower" }?.value is () -> Void)
+        #expect(full.readingValue == "65" && full.readingUnit == "%" && full.readingCaption == L("水位", "Water level"))
+        #expect(full.settings.map(\.name) == ["mode", "physical-controls-locked", "indicator-light"])
+        #expect(full.readouts.allSatisfy { $0.1 != nil })
+        values["2.2"] = .null
+        #expect(detail(properties, values).readingValue == "90" && detail(properties, values).readingCaption == L("滤芯", "Filter"))
+        values.removeValue(forKey: "2.3")
+        let modeOnly = detail(properties, values)
+        #expect(modeOnly.readingValue == trValue("Auto") && modeOnly.readingUnit == "" && modeOnly.readingCaption == L("模式", "Mode"))
+        values.removeValue(forKey: "2.4")
+        #expect(detail(properties, values).readingValue == nil)
+        let readOnly = properties.map { property -> [String: Any] in
+            var result = property; result["access"] = ["read"]; return result
+        }
+        #expect(detail(readOnly, values).writablePower == nil && detail(readOnly, values).settings.isEmpty)
+        let noPower = detail(Array(properties.dropFirst()), values)
+        #expect(noPower.power == nil && noPower.writablePower == nil && !noPower.on && noPower.title == L("在线", "Online"))
+        let empty = detail([], [:])
+        #expect(empty.power == nil && empty.writablePower == nil && empty.settings.isEmpty && empty.readingValue == nil)
+        #expect(empty.title == L("在线", "Online") && !empty.on && empty.readouts.allSatisfy { $0.1 == nil })
+        let noSpec = PetWatererDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+        #expect(noSpec.reading == nil && noSpec.writablePower == nil && noSpec.settings.isEmpty)
+        let enumWater = detail([["iid": 2, "type": "water-level", "format": "uint8", "access": ["read"],
+                                 "value-list": [["value": 1, "description": "Low"]]]], ["2.2": .int(1)])
+        #expect(enumWater.readingValue == trValue("Low") && enumWater.readingUnit == "")
+        let filterTime = detail([["iid": 3, "type": "filter-left-time", "format": "uint16", "access": ["read"], "unit": "hours"]], ["2.3": .int(120)])
+        let filterProperty = try #require(filterTime.filter)
+        #expect(filterTime.readingValue == "120" && filterTime.readingUnit == unitText(filterProperty))
+        let numericPower = detail([["iid": 1, "type": "on", "format": "uint8", "access": ["read", "write"]]], ["2.1": .int(1)])
+        #expect(numericPower.writablePower == nil)
+    }
+
+    @Test func petWatererDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d50" })
+        var state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.did == "d50" }.count == 1)
+        #expect(device.model == "mmgg.pet_waterer.demo" && device.category == .petWaterer && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(!model.devices.contains { $0.homeId == "h1" && $0.category == .petWaterer })
+        #expect(device.icon == "drop.halffull" && zhCategory(device.category) == L("宠物饮水机", "Pet water fountain"))
+        #expect(NSImage(systemSymbolName: device.icon, accessibilityDescription: nil) != nil)
+        #expect(device.category.color == Color(red: 0.25, green: 0.54, blue: 0.60))
+        #expect(DeviceCategory.allCases.filter { $0 != .petWaterer }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .petWaterer) == .badge && HouseChipStyle.tint(.petWaterer) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:pet-waterer:0")
+        #expect(ArtGallery.rows.filter { $0.0 == "pet-waterer" }.count == 1)
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> PetWatererArt { return contains(art(), type: type) }
+            return value is Value || Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = PetWatererDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.readingValue == "80" && detail.readingUnit == "%" && detail.readingCaption == L("水位", "Water level"))
+            #expect(detail.readouts[0].1 != nil && detail.readouts[1].1 != nil && detail.readouts.dropFirst(2).allSatisfy { $0.1 == nil })
+            #expect(detail.writablePower == nil && detail.settings.isEmpty)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: PetWatererDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: PetWatererArt.self))
+            #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: WaterDispenserArt.self) && !contains(shell, type: PetFeederArt.self) && !contains(shell, type: PurifierArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> PetWatererArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "pet-waterer" })
+        #expect(contains(gallery.1, type: PetWatererArt.self) && contains(gallery.2, type: PetWatererArt.self))
+        for suffix in ["on", "off"] {
+            let url = try #require(AppResources.url("badge-pet-waterer-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-pet-waterer-" + suffix, "png"))
+            let image = try #require(NSImage(contentsOf: url))
+            #expect(image.size == NSSize(width: 12, height: 12))
+            #expect(HouseAssets.badge(.petWaterer, on: suffix == "on") != nil)
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: PetWatererArt.self))
+        #expect(!contains(idle, type: GenericArt.self) && !contains(idle, type: WaterDispenserArt.self) && !contains(idle, type: PetFeederArt.self) && !contains(idle, type: PurifierArt.self))
+        func watererArt(_ value: Any) -> PetWatererArt? {
+            if let art = value as? PetWatererArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { watererArt($0.value) }.first
+        }
+        #expect(try #require(watererArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = PetWatererDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off"))
+        #expect(off.readingValue == "80")
+    }
+
     @Test func petFeederDemoRoutingAndProps() throws {
         let model = AppModel(mock: true)
         var device = try #require(model.devices.first { $0.did == "d49" })
@@ -107,13 +219,13 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 47)
+        #expect(ArtGallery.rows.count == 48)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
     }
 

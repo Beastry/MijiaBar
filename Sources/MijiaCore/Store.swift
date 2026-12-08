@@ -100,6 +100,7 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
     case wirelessSwitch = "wireless-switch"
     case microwave = "microwave"
     case petFeeder = "pet-feeder"
+    case petWaterer = "pet-waterer"
     public static func guess(_ model: String) -> DeviceCategory {
         let m = model.lowercased()
         func has(_ s: String...) -> Bool { s.contains { m.contains($0) } }
@@ -138,6 +139,7 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
         if has("lumi.remote.") { return .wirelessSwitch }
         if has("microwave") { return .microwave }
         if has(".feeder.", "petfeeder", "pet-feeder", "pet_feeder") { return .petFeeder }
+        if !has("litter", "catlitter", "petlitter") && has(".pet_waterer.", ".waterer.", "pet-waterer", "petwaterer", "pet_water", "pet-water") { return .petWaterer }
         return .other
     }
 }

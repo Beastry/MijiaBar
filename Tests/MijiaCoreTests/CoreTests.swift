@@ -2,13 +2,54 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct PetWatererCategoryTests {
+    @Test func fountainModels() {
+        for model in ["mmgg.pet_waterer.s1", "mmgg.pet_waterer.s4", "mmgg.pet_waterer.wi11", "xiaomi.pet_waterer.002",
+                      "xiaomi.pet_waterer.70m2", "skyrc.pet_waterer.fre1", "MMGG.PET_WATERER.S1", "vendor.waterer.demo",
+                      "vendor.pet_waterer.demo", "vendor.pet-waterer.demo", "vendor.pet_water.demo", "vendor.petwaterer.demo", "vendor.pet-water.demo"] {
+            #expect(DeviceCategory.guess(model) == .petWaterer)
+        }
+        for model in ["vendor.litter.demo", "vendor.catlitter.demo", "vendor.petlitter.demo", "vendor.feed.demo", "vendor.feedback.demo",
+                      "vendor.litter.waterer.demo", "vendor.catlitter.pet_waterer.demo", "vendor.petlitter.pet-water.demo", "vendor.water.demo"] {
+            #expect(DeviceCategory.guess(model) == .other)
+        }
+        #expect(DeviceCategory.petWaterer.rawValue == "pet-waterer")
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (model, category) in [("xiaomi.printer.waterer.demo", DeviceCategory.printer), ("lumi.curtain.waterer.demo", .curtain),
+            ("xiaomi.fridge.waterer.demo", .fridge), ("xiaomi.washer.waterer.demo", .washer), ("xiaomi.waterheater.waterer.demo", .waterHeater),
+            ("zhimi.airpurifier.waterer.demo", .airPurifier), ("yunmi.ysj.waterer.demo", .waterDispenser), ("cgllc.airmonitor.waterer.demo", .airMonitor),
+            ("yunmai.scales.waterer.demo", .scale), ("chunmi.cooker.waterer.demo", .kitchen), ("chunmi.oven.waterer.demo", .oven),
+            ("chunmi.microwaveoven.waterer.demo", .microwave), ("chuangmi.camera.waterer.demo", .camera),
+            ("yunmi.waterpuri.waterer.demo", .purifier), ("xiaomi.ac.waterer.demo", .ac), ("roborock.vacuum.waterer.demo", .vacuum),
+            ("deerma.humidifier.waterer.demo", .humidifier), ("yeelink.bhf_light.waterer.demo", .bathHeater), ("zhimi.heater.waterer.demo", .heater),
+            ("dmaker.derh.waterer.demo", .dehumidifier), ("xiaomi.fan.waterer.demo", .fan), ("cuco.plug.waterer.demo", .plug),
+            ("yeelink.light.waterer.demo", .light), ("lumi.sensor.waterer.demo", .sensor), ("xiaomi.tv.waterer.demo", .tv),
+            ("xiaomi.speaker.waterer.demo", .speaker), ("yunmi.hood.waterer.demo", .hood), ("lumi.lock.waterer.demo", .lock),
+            ("hyd.airer.waterer.demo", .airer), ("yeelink.clock.waterer.demo", .clock), ("xiaomi.gateway.waterer.demo", .gateway),
+            ("chuangmi.remote.waterer.demo", .irRemote), ("lumi.remote.waterer.demo", .wirelessSwitch),
+            ("vendor.dishwasher.waterer.demo", .kitchen), ("viomi.ihcooker.waterer.demo", .kitchen), ("vendor.juicer.waterer.demo", .kitchen),
+            ("vendor.mfcp.waterer.demo", .kitchen), ("vendor.kettle.waterer.demo", .kitchen),
+            ("chunmi.microwaveoven.x1", .microwave), ("vendor.microwave.demo", .microwave), ("chunmi.oven.x02", .oven),
+            ("mmgg.feeder.waterer.demo", .petFeeder), ("xiaomi.feeder.pi2001", .petFeeder), ("mmgg.feeder.fi1", .petFeeder),
+            ("viomi.ysj.demo", .waterDispenser), ("yunmi.ysj.demo", .waterDispenser), ("chunmi.cooker.normal1", .kitchen)] {
+            #expect(DeviceCategory.guess(model) == category)
+            #expect(DeviceCategory.guess(model.replacingOccurrences(of: ".waterer.", with: ".pet_waterer.")) == category)
+        }
+    }
+}
+
 @Suite struct PetFeederCategoryTests {
     @Test func feederModels() {
         for model in ["mmgg.feeder.fi1", "mmgg.feeder.in", "xiaomi.feeder.pi2001", "petoneer.feeder.plus", "MMGG.FEEDER.FI1",
                       "vendor.feeder.demo", "vendor.petfeeder.demo", "vendor.pet-feeder.demo", "vendor.pet_feeder.demo"] {
             #expect(DeviceCategory.guess(model) == .petFeeder)
         }
-        for model in ["vendor.waterer.demo", "vendor.pet_water.demo", "vendor.litter.demo", "vendor.feed.demo", "vendor.feedback.demo"] {
+        for model in ["vendor.waterer.demo", "vendor.pet_water.demo"] {
+            #expect(DeviceCategory.guess(model) == .petWaterer)
+        }
+        for model in ["vendor.litter.demo", "vendor.feed.demo", "vendor.feedback.demo"] {
             #expect(DeviceCategory.guess(model) == .other)
         }
         #expect(DeviceCategory.petFeeder.rawValue == "pet-feeder")

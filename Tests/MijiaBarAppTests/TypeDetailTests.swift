@@ -4,6 +4,128 @@ import MijiaCore
 @testable import MijiaBarApp
 
 @Suite @MainActor struct TypeDetailTests {
+    @Test func litterBoxUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "mmgg.litter_box.lbc1", isOnline: true)
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> LitterBoxDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "cat-litter", "properties": properties]]])
+            return LitterBoxDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "cat-litter-left-level", "format": "uint8", "access": ["read"], "unit": "percentage"],
+            ["iid": 3, "type": "status", "format": "uint8", "access": ["read"], "value-list": [["value": 0, "description": "Idle"]]],
+            ["iid": 4, "type": "trash-can-status", "format": "uint8", "access": ["read"], "value-list": [["value": 0, "description": "Normal"]]],
+            ["iid": 5, "type": "deodorant-left-level", "format": "uint8", "access": ["read"], "unit": "percentage"],
+            ["iid": 6, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 7, "type": "physical-controls-locked", "format": "bool", "access": ["read", "write"]],
+            ["iid": 8, "type": "indicator-light", "format": "bool", "access": ["read", "write"]],
+            ["iid": 9, "type": "battery-level", "format": "uint8", "access": ["read"], "unit": "percentage"]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(75), "2.3": .int(0), "2.4": .int(0), "2.5": .int(90),
+                                          "2.6": .int(0), "2.7": .bool(false), "2.8": .bool(true), "2.9": .int(80)]
+        let full = detail(properties, values)
+        #expect(full.on && full.title == L("已开启", "On") && full.writablePower?.key == "2.1")
+        #expect(Mirror(reflecting: full.body).children.first { $0.label == "onPower" }?.value is () -> Void)
+        #expect(full.readingValue == "75" && full.readingUnit == "%" && full.readingCaption == L("猫砂余量", "Litter level"))
+        #expect(full.settings.map(\.name) == ["mode", "physical-controls-locked", "indicator-light"])
+        #expect(full.readouts.allSatisfy { $0.1 != nil })
+        values["2.2"] = .null
+        #expect(detail(properties, values).readingValue == trValue("Idle") && detail(properties, values).readingUnit == "")
+        #expect(detail(properties, values).readingCaption == L("状态", "Status"))
+        values.removeValue(forKey: "2.3")
+        #expect(detail(properties, values).readingValue == trValue("Normal") && detail(properties, values).readingCaption == L("集便盒", "Waste drawer"))
+        values.removeValue(forKey: "2.4")
+        #expect(detail(properties, values).readingValue == "90" && detail(properties, values).readingCaption == L("除臭剂余量", "Deodorant life"))
+        values.removeValue(forKey: "2.5")
+        #expect(detail(properties, values).readingValue == nil)
+        let readOnly = properties.map { property -> [String: Any] in
+            var result = property; result["access"] = ["read"]; return result
+        }
+        #expect(detail(readOnly, values).writablePower == nil && detail(readOnly, values).settings.isEmpty)
+        let noPower = detail(Array(properties.dropFirst()), values)
+        #expect(noPower.power == nil && noPower.writablePower == nil && !noPower.on && noPower.title == L("在线", "Online"))
+        let empty = detail([], [:])
+        #expect(empty.readingValue == nil && empty.settings.isEmpty && empty.writablePower == nil)
+        #expect(empty.title == L("在线", "Online") && !empty.on && empty.readouts.allSatisfy { $0.1 == nil })
+        let noSpec = LitterBoxDetail(dc: DC(device: device, state: DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")))
+        #expect(noSpec.reading == nil && noSpec.writablePower == nil && noSpec.settings.isEmpty)
+        let enumLitter = detail([["iid": 2, "type": "litter-level", "format": "uint8", "access": ["read"],
+                                  "value-list": [["value": 1, "description": "Low"]]]], ["2.2": .int(1)])
+        #expect(enumLitter.readingValue == trValue("Low") && enumLitter.readingUnit == "")
+        let numericPower = detail([["iid": 1, "type": "on", "format": "uint8", "access": ["read", "write"]]], ["2.1": .int(1)])
+        #expect(numericPower.writablePower == nil)
+        let numericMode = detail([["iid": 6, "type": "mode", "format": "uint8", "access": ["read", "write"]]], [:])
+        #expect(numericMode.settings.isEmpty)
+    }
+
+    @Test func litterBoxDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d51" })
+        var state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.did == "d51" }.count == 1)
+        #expect(device.model == "mmgg.litter_box.demo" && device.category == .litterBox && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(!model.devices.contains { $0.homeId == "h1" && $0.category == .litterBox })
+        #expect(device.icon == "shippingbox" && zhCategory(device.category) == L("猫砂盆", "Litter box"))
+        #expect(NSImage(systemSymbolName: device.icon, accessibilityDescription: nil) != nil)
+        #expect(device.category.color == Color(red: 0.55, green: 0.50, blue: 0.32))
+        #expect(DeviceCategory.allCases.filter { $0 != .litterBox }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .litterBox) == .badge && HouseChipStyle.tint(.litterBox) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:cat-litter:0")
+        #expect(state.spec?.controlServices.flatMap(\.properties).allSatisfy { !$0.writable } == true)
+        #expect(state.spec?.controlServices.flatMap(\.actions).isEmpty == true)
+        func contains<Value>(_ value: Any, type: Value.Type) -> Bool {
+            if let art = value as? () -> LitterBoxArt { return contains(art(), type: type) }
+            if value is Value { return true }
+            return Mirror(reflecting: value).children.contains { contains($0.value, type: type) }
+        }
+        func litterArt(_ value: Any) -> LitterBoxArt? {
+            if let art = value as? LitterBoxArt { return art }
+            return Mirror(reflecting: value).children.lazy.compactMap { litterArt($0.value) }.first
+        }
+        for online in [true, false] {
+            device.isOnline = online
+            let detail = LitterBoxDetail(dc: DC(device: device, state: state))
+            #expect(detail.on == online && detail.title == (online ? L("已开启", "On") : L("离线", "Offline")))
+            #expect(detail.readingValue == "75" && detail.readingUnit == "%")
+            #expect(detail.readouts[0].1 == trValue("Idle") && detail.readouts.dropFirst().allSatisfy { $0.1 == nil })
+            #expect(detail.writablePower == nil && detail.settings.isEmpty)
+            let routed = TypeDetailView(device: device, state: state).body
+            #expect(contains(routed, type: LitterBoxDetail.self) && !contains(routed, type: DeviceCardView.self))
+            let shell = detail.body
+            #expect(contains(shell, type: LitterBoxArt.self))
+            #expect(!contains(shell, type: GenericArt.self) && !contains(shell, type: PetWatererArt.self) && !contains(shell, type: PetFeederArt.self))
+            let fields = Mirror(reflecting: shell).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> LitterBoxArt)
+            #expect(art().on == online && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "litter-box" })
+        #expect(contains(gallery.1, type: LitterBoxArt.self) && contains(gallery.2, type: LitterBoxArt.self))
+        let idle = offArt(device, tint: device.category.color)
+        #expect(contains(idle, type: LitterBoxArt.self))
+        #expect(!contains(idle, type: GenericArt.self) && !contains(idle, type: PetWatererArt.self) && !contains(idle, type: PetFeederArt.self))
+        #expect(try #require(litterArt(idle)).on == false)
+        device.isOnline = true
+        state.values["2.1"] = .bool(false)
+        let off = LitterBoxDetail(dc: DC(device: device, state: state))
+        #expect(!off.on && off.title == L("已关闭", "Off") && off.readingValue == "75")
+        let art = try #require(Mirror(reflecting: off.body).children.first { $0.label == "art" }?.value as? () -> LitterBoxArt)
+        #expect(!art().on)
+    }
+
+    @Test func litterBoxBadgesAreBundledAtNativeSize() throws {
+        for suffix in ["on", "off"] {
+            let url = try #require(AppResources.url("badge-litter-box-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-litter-box-" + suffix, "png"))
+            let image = try #require(NSImage(contentsOf: url))
+            #expect(image.size == NSSize(width: 12, height: 12))
+            #expect(HouseAssets.badge(.litterBox, on: suffix == "on") != nil)
+            for other in [DeviceCategory.petWaterer, .petFeeder, .other] {
+                #expect(image.tiffRepresentation != HouseAssets.badge(other, on: suffix == "on")?.tiffRepresentation)
+            }
+        }
+    }
+
     @Test func petWatererUsesOnlyExposedProperties() throws {
         let device = Device(did: "demo", name: "Demo", model: "vendor.pet_waterer.demo", isOnline: true)
         func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> PetWatererDetail {
@@ -219,13 +341,13 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 48)
+        #expect(ArtGallery.rows.count == 49)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
     }
 

@@ -170,7 +170,7 @@ public enum HouseCatalog {
         case .fridge: return .fixture(.fridge)
         case .washer: return .fixture(.washer)
         case .waterHeater: return .fixture(.waterHeater)
-        case .plug, .sensor, .camera, .speaker, .kitchen, .hood, .lock, .airer, .clock, .gateway, .bathHeater, .printer, .purifier, .waterDispenser, .airMonitor, .scale, .irRemote, .oven, .wirelessSwitch, .microwave, .petFeeder, .petWaterer, .other: return .badge
+        case .plug, .sensor, .camera, .speaker, .kitchen, .hood, .lock, .airer, .clock, .gateway, .bathHeater, .printer, .purifier, .waterDispenser, .airMonitor, .scale, .irRemote, .oven, .wirelessSwitch, .microwave, .petFeeder, .petWaterer, .litterBox, .other: return .badge
         }
     }
 

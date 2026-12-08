@@ -2,6 +2,28 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct LitterBoxCategoryTests {
+    @Test func litterBoxModels() {
+        for model in ["mmgg.litter_box.lbc1", "MMGG.LITTER_BOX.LBC1", "mmgg.litter_box.demo", "vendor.litter-box.demo",
+                      "vendor.litterbox.demo", "vendor.litter_box.demo", "vendor.litter.demo", "vendor.catlitter.demo", "vendor.petlitter.demo",
+                      "vendor.litter.waterer.demo", "vendor.catlitter.pet_waterer.demo", "vendor.petlitter.pet-water.demo"] {
+            #expect(DeviceCategory.guess(model) == .litterBox)
+        }
+        #expect(DeviceCategory.litterBox.rawValue == "litter-box")
+        #expect(DeviceCategory.guess("dreame.hairdryer.v1") == .other)
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (model, category) in [("mmgg.pet_waterer.s1", DeviceCategory.petWaterer), ("mmgg.feeder.fi1", .petFeeder),
+                                  ("mmgg.feeder.litter.demo", .petFeeder), ("vendor.waterer.demo", .petWaterer),
+                                  ("xiaomi.printer.litter.demo", .printer), ("lumi.curtain.litter.demo", .curtain),
+                                  ("xiaomi.washer.litter.demo", .washer), ("roborock.vacuum.litter.demo", .vacuum),
+                                  ("chunmi.microwaveoven.litter.demo", .microwave), ("vendor.dishwasher.litter.demo", .kitchen)] {
+            #expect(DeviceCategory.guess(model) == category)
+        }
+    }
+}
+
 @Suite struct PetWatererCategoryTests {
     @Test func fountainModels() {
         for model in ["mmgg.pet_waterer.s1", "mmgg.pet_waterer.s4", "mmgg.pet_waterer.wi11", "xiaomi.pet_waterer.002",
@@ -9,8 +31,7 @@ import Testing
                       "vendor.pet_waterer.demo", "vendor.pet-waterer.demo", "vendor.pet_water.demo", "vendor.petwaterer.demo", "vendor.pet-water.demo"] {
             #expect(DeviceCategory.guess(model) == .petWaterer)
         }
-        for model in ["vendor.litter.demo", "vendor.catlitter.demo", "vendor.petlitter.demo", "vendor.feed.demo", "vendor.feedback.demo",
-                      "vendor.litter.waterer.demo", "vendor.catlitter.pet_waterer.demo", "vendor.petlitter.pet-water.demo", "vendor.water.demo"] {
+        for model in ["vendor.feed.demo", "vendor.feedback.demo", "vendor.water.demo"] {
             #expect(DeviceCategory.guess(model) == .other)
         }
         #expect(DeviceCategory.petWaterer.rawValue == "pet-waterer")
@@ -49,7 +70,7 @@ import Testing
         for model in ["vendor.waterer.demo", "vendor.pet_water.demo"] {
             #expect(DeviceCategory.guess(model) == .petWaterer)
         }
-        for model in ["vendor.litter.demo", "vendor.feed.demo", "vendor.feedback.demo"] {
+        for model in ["vendor.feed.demo", "vendor.feedback.demo"] {
             #expect(DeviceCategory.guess(model) == .other)
         }
         #expect(DeviceCategory.petFeeder.rawValue == "pet-feeder")

@@ -398,7 +398,10 @@ private func resolve(_ ds: [Device], _ cfg: HomeHouse? = nil, hidden: Set<String
         #expect(DeviceCategory.guess("viomi.fridge.x3") == .fridge)
         #expect(DeviceCategory.guess("minij.washer.v5") == .washer)
         #expect(DeviceCategory.guess("viomi.dishwasher.v01") == .kitchen)
+        #expect(DeviceCategory.guess("dreame.hairdryer.v1") == .hairDryer)
         #expect(DeviceCategory.guess("dreame.hairdryer.v1") != .washer)
+        #expect(DeviceCategory.guess("vendor.hair_dryer.demo") == .hairDryer)
+        #expect(DeviceCategory.guess("vendor.hair-dryer.demo") != .washer)
         #expect(DeviceCategory.guess("zimi.waterheater.e1") == .waterHeater)
         #expect(DeviceCategory.guess("zhimi.heater.za1") == .heater)
     }

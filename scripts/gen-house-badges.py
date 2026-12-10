@@ -15,6 +15,19 @@ PAL = {
     "R": (179, 107, 122),
 }
 SPRITES = {
+    "hair-dryer": """
+............
+.kkkkkkkkkk.
+kwwwwwwwwwk.
+kwddwwwwRwk.
+kwddwwwwwwk.
+kwwwwwwwwwk.
+.kkkkkkkkkk.
+...kwwk.....
+...kwwk.....
+...kwwwwk...
+....kkkkk...
+............""",
     "litter-box": """
 ....kkkk....
 ..kkwwwwkk..

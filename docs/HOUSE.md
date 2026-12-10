@@ -349,7 +349,7 @@ All four style catalogs use the same slot IDs and floor coordinates as the base 
 
 Classic has no kitchen / bathroom / balcony rooms, so fridge / water heater / washer only appear in composed layouts.
 New device categories: `curtain`, `fridge`, `washer`, `water-heater` (`DeviceCategory.guess`: `curtain`; `fridge` / `refrigerator`;
-`washer` / `dryer` / `.wash.` (not `dishwasher` → kitchen, not `hairdryer`); `waterheater` / `water_heater` / `gasheater`).
+`washer` / `dryer` / `.wash.` (not `dishwasher` → kitchen; `hairdryer` / `hair_dryer` / `hair-dryer` / `.hair.dryer.` → `hair-dryer` badge, not a washer fixture); `waterheater` / `water_heater` / `gasheater`).
 
 ## CLI
 

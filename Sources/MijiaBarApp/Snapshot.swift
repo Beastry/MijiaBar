@@ -66,6 +66,7 @@ extension AppModel {
             dev("d49", L("宠物喂食器", "Pet feeder"), "mmgg.feeder.demo", L("客厅", "Living room"), home: "h2"),
             dev("d50", L("宠物饮水机", "Pet water fountain"), "mmgg.pet_waterer.demo", L("客厅", "Living room"), home: "h2"),
             dev("d51", L("猫砂盆", "Litter box"), "mmgg.litter_box.demo", L("客厅", "Living room"), home: "h2"),
+            dev("d52", L("吹风机", "Hair dryer"), "dreame.hairdryer.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -210,6 +211,10 @@ extension AppModel {
                 P(2, 2, "status", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Idle")]),
                 P(2, 3, "cat-litter-left-level", "uint8", ["read", "notify"], unit: "percentage")])])
         states["d51"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(0), "2.3": .int(75)], spec: litterBox, legacy: false, source: "cloud")
+        let hairDryer = DeviceSpec(type: "urn:miot-spec-v2:device:hair-dryer:0", description: "Hair dryer", services: [
+            S(2, "hair-dryer", [P(2, 1, "on", "bool", ["read", "notify"]),
+                P(2, 2, "temperature", "uint8", ["read", "notify"], unit: "celsius")])])
+        states["d52"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(80)], spec: hairDryer, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -359,6 +364,7 @@ struct ArtGallery: View {
             ("pet-feeder", AnyView(PetFeederArt(on: true, tint: DeviceCategory.petFeeder.color)), AnyView(PetFeederArt(on: false, tint: DeviceCategory.petFeeder.color))),
             ("pet-waterer", AnyView(PetWatererArt(on: true, tint: DeviceCategory.petWaterer.color)), AnyView(PetWatererArt(on: false, tint: DeviceCategory.petWaterer.color))),
             ("litter-box", AnyView(LitterBoxArt(on: true, tint: DeviceCategory.litterBox.color)), AnyView(LitterBoxArt(on: false, tint: DeviceCategory.litterBox.color))),
+            ("hair-dryer", AnyView(HairDryerArt(on: true, tint: DeviceCategory.hairDryer.color)), AnyView(HairDryerArt(on: false, tint: DeviceCategory.hairDryer.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -629,6 +635,9 @@ enum Snapshot {
             m.page = .detail("d51"); render(root, f("litter-box"))
             m.states["d51"]?.values["2.1"] = .bool(false); render(root, f("litter-box-idle"))
             m.states["d51"]?.values["2.1"] = .bool(true)
+            m.page = .detail("d52"); render(root, f("hair-dryer"))
+            m.states["d52"]?.values["2.1"] = .bool(false); render(root, f("hair-dryer-idle"))
+            m.states["d52"]?.values["2.1"] = .bool(true)
             m.states["d34"]?.values["2.1"] = .bool(true)
             m.page = .detail("d25"); render(root, f("purifier"))
             m.page = .detail("d26"); render(root, f("motion"))

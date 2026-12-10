@@ -2,6 +2,25 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct HairDryerCategoryTests {
+    @Test func hairDryerModels() {
+        for model in ["dreame.hairdryer.v1", "DREAME.HAIRDRYER.V1", "dreame.hairdryer.demo",
+                      "vendor.hair_dryer.demo", "vendor.hair-dryer.demo", "vendor.hair.dryer.demo"] {
+            #expect(DeviceCategory.guess(model) == .hairDryer)
+            #expect(DeviceCategory.guess(model) != .washer)
+            #expect(DeviceCategory.guess(model) != .litterBox)
+            #expect(DeviceCategory.guess(model) != .petWaterer)
+            #expect(DeviceCategory.guess(model) != .petFeeder)
+        }
+        #expect(DeviceCategory.hairDryer.rawValue == "hair-dryer")
+        #expect(DeviceCategory.guess("xiaomi.dryer.demo") == .washer)
+        #expect(DeviceCategory.guess("xiaomi.washer.demo") == .washer)
+        #expect(DeviceCategory.guess("mmgg.litter_box.demo") == .litterBox)
+        #expect(DeviceCategory.guess("mmgg.pet_waterer.s1") == .petWaterer)
+        #expect(DeviceCategory.guess("mmgg.feeder.fi1") == .petFeeder)
+    }
+}
+
 @Suite struct LitterBoxCategoryTests {
     @Test func litterBoxModels() {
         for model in ["mmgg.litter_box.lbc1", "MMGG.LITTER_BOX.LBC1", "mmgg.litter_box.demo", "vendor.litter-box.demo",
@@ -10,7 +29,8 @@ import Testing
             #expect(DeviceCategory.guess(model) == .litterBox)
         }
         #expect(DeviceCategory.litterBox.rawValue == "litter-box")
-        #expect(DeviceCategory.guess("dreame.hairdryer.v1") == .other)
+        #expect(DeviceCategory.guess("dreame.hairdryer.v1") == .hairDryer)
+        #expect(DeviceCategory.guess("dreame.hairdryer.v1") != .washer)
     }
 
     @Test func earlierCategoriesKeepPriority() {

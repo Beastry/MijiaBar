@@ -102,6 +102,7 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
     case petFeeder = "pet-feeder"
     case petWaterer = "pet-waterer"
     case litterBox = "litter-box"
+    case hairDryer = "hair-dryer"
     public static func guess(_ model: String) -> DeviceCategory {
         let m = model.lowercased()
         func has(_ s: String...) -> Bool { s.contains { m.contains($0) } }
@@ -109,7 +110,8 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
         if has("curtain") { return .curtain }
         if has("fridge", "refrigerator") { return .fridge }
         if has("dishwasher") { return .kitchen }
-        if has("washer", "dryer", ".wash.") && !has("hairdryer") { return .washer }
+        if has("hairdryer", "hair_dryer", "hair-dryer", ".hair.dryer.") { return .hairDryer }
+        if has("washer", "dryer", ".wash.") && !has("hairdryer", "hair_dryer", "hair-dryer", ".hair.dryer.") { return .washer }
         if has("waterheater", "water_heater", "gasheater") { return .waterHeater }
         if has("airpurifier", ".airp.", "air_purifier", "airfresh") { return .airPurifier }
         if has(".ysj.", "water-dispenser", "water_dispenser", "waterdispenser") { return .waterDispenser }

@@ -76,6 +76,7 @@ extension DeviceCategory {
         case .petWaterer: return "drop.halffull"
         case .litterBox: return "shippingbox"
         case .hairDryer: return "wind"
+        case .airFryer: return "popcorn"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -116,6 +117,7 @@ extension DeviceCategory {
         case .petWaterer: return Color(red: 0.25, green: 0.54, blue: 0.60)
         case .litterBox: return Color(red: 0.55, green: 0.50, blue: 0.32)
         case .hairDryer: return Color(red: 0.80, green: 0.45, blue: 0.62)
+        case .airFryer: return Color(red: 0.90, green: 0.48, blue: 0.14)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown

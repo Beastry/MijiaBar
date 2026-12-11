@@ -15,6 +15,19 @@ PAL = {
     "R": (179, 107, 122),
 }
 SPRITES = {
+    "air-fryer": """
+............
+..kkkkkkkk..
+.kwwwwwwwwk.
+.kwwwowwwwk.
+.kddddddddk.
+.kdwwwwwwdk.
+.kdoooooodk.
+.kwwwwwwwwk.
+..kkkkkkkk..
+............
+............
+............""",
     "hair-dryer": """
 ............
 .kkkkkkkkkk.

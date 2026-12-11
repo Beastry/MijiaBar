@@ -2,6 +2,36 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct AirFryerCategoryTests {
+    @Test func airFryerModels() {
+        for model in ["xiaomi.fryer.maf65", "xiaomi.fryer.maf16", "XIAOMI.FRYER.MAF65", "xiaomi.fryer.demo",
+                      "careli.fryer.maf01", "vendor.airfryer.demo", "vendor.air_fryer.demo", "vendor.air-fryer.demo",
+                      "VENDOR.AIR-FRYER.DEMO"] {
+            #expect(DeviceCategory.guess(model) == .airFryer)
+            #expect(DeviceCategory.guess(model) != .oven)
+            #expect(DeviceCategory.guess(model) != .microwave)
+            #expect(DeviceCategory.guess(model) != .kitchen)
+            #expect(DeviceCategory.guess(model) != .other)
+            #expect(DeviceCategory.guess(model) != .hairDryer)
+        }
+        #expect(DeviceCategory.airFryer.rawValue == "air-fryer")
+        #expect(DeviceCategory.guess("chunmi.oven.demo") == .oven)
+        #expect(DeviceCategory.guess("chunmi.microwaveoven.demo") == .microwave)
+        #expect(DeviceCategory.guess("dreame.hairdryer.demo") == .hairDryer)
+        #expect(DeviceCategory.guess("xiaomi.dryer.demo") == .washer)
+        #expect(DeviceCategory.guess("chunmi.cooker.demo") == .kitchen)
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (model, category) in [("xiaomi.printer.fryer.demo", DeviceCategory.printer), ("chunmi.oven.fryer.demo", .oven),
+                                  ("chunmi.microwaveoven.fryer.demo", .microwave), ("chunmi.cooker.fryer.demo", .kitchen),
+                                  ("dreame.hairdryer.fryer.demo", .hairDryer), ("xiaomi.washer.fryer.demo", .washer),
+                                  ("vendor.kettle.fryer.demo", .kitchen)] {
+            #expect(DeviceCategory.guess(model) == category)
+        }
+    }
+}
+
 @Suite struct HairDryerCategoryTests {
     @Test func hairDryerModels() {
         for model in ["dreame.hairdryer.v1", "DREAME.HAIRDRYER.V1", "dreame.hairdryer.demo",

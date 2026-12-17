@@ -102,6 +102,7 @@ private func resolve(_ ds: [Device], _ cfg: HomeHouse? = nil, hidden: Set<String
         #expect(k("miaomiaoce.sensor_ht.t2") == .badge)
         #expect(k("lumi.gateway.mgl03") == .badge)
         #expect(k("isa.camera.hlc7") == .badge)
+        #expect(k("xiaomi.esteamer.mes01") == .badge)
         #expect(k("minij.washer.v5") == .fixture(.washer))
         #expect(k("zimi.waterheater.e1") == .fixture(.waterHeater))
         // 六种落地电器都有灯具位美术

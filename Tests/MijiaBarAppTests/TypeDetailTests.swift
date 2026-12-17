@@ -404,6 +404,117 @@ import MijiaCore
         }
     }
 
+    @Test func steamerUsesOnlyExposedProperties() {
+        let device = Device(did: "demo", name: "Demo", model: "xiaomi.esteamer.mes01")
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> SteamerDetail {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "electric-steamer", "properties": properties]]])
+            return SteamerDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "status", "format": "uint8", "access": ["read"]],
+            ["iid": 2, "type": "target-temperature", "format": "uint8", "access": ["read", "write"], "value-range": [40, 100, 5], "unit": "celsius"],
+            ["iid": 3, "type": "left-time", "format": "uint16", "access": ["read"], "value-range": [1, 60, 1], "unit": "minutes"],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]]]
+        var values: [String: PropValue] = ["2.1": .int(4), "2.2": .int(95), "2.3": .int(12), "2.4": .int(0)]
+        let full = detail(properties, values)
+        #expect(full.on && full.title == "4")
+        #expect(full.readingValue == "95" && full.readingUnit == "°C" && full.readingCaption == L("目标温度", "Target temperature"))
+        #expect(full.settings.map(\.name) == ["mode"] && full.sliders.map(\.name) == ["target-temperature"])
+        #expect(full.readouts.compactMap { $0.1 } == [L("剩余时间", "Remaining") + " 12" + L("分钟", "min"), L("模式", "Mode") + " " + trValue("Auto")])
+        values["2.2"] = .null
+        let remaining = detail(properties, values)
+        #expect(remaining.readingValue == "12" && remaining.readingUnit == L("分钟", "min") && remaining.readingCaption == L("剩余时间", "Remaining"))
+        values.removeValue(forKey: "2.3")
+        let mode = detail(properties, values)
+        #expect(mode.readingValue == trValue("Auto") && mode.readingUnit == "" && mode.readingCaption == L("模式", "Mode"))
+        let empty = detail([], [:])
+        #expect(!empty.on && empty.title == L("在线", "Online") && empty.readingValue == nil)
+        #expect(empty.settings.isEmpty && empty.sliders.isEmpty && empty.readouts.isEmpty)
+        let readOnly = properties.map { property -> [String: Any] in
+            var result = property; result["access"] = ["read"]; return result
+        }
+        #expect(detail(readOnly, values).settings.isEmpty && detail(readOnly, values).sliders.isEmpty)
+        let ranges = detail([
+            ["iid": 3, "type": "left-time", "format": "uint16", "access": ["read", "write"], "value-range": [1, 60, 1]],
+            ["iid": 4, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-range": [0, 5, 1]]
+        ], ["2.3": .int(12), "2.4": .int(2)])
+        #expect(ranges.sliders.map(\.name) == ["left-time", "mode"] && ranges.settings.isEmpty)
+        for code in [0, 1, 2, 3, 4, 6, 10] {
+            #expect(detail(properties, ["2.1": .int(code)]).on == (code == 4 || code == 6))
+        }
+        let named: [[String: Any]] = [
+            ["iid": 1, "type": "status", "format": "uint8", "access": ["read", "write"], "value-list": [
+                ["value": 4, "description": "Standby"], ["value": 5, "description": "Cooking"], ["value": 6, "description": "暂停中"]]],
+            ["iid": 2, "type": "on", "format": "bool", "access": ["read", "write"]]
+        ]
+        let idle = detail(named, ["2.1": .int(4), "2.2": .bool(true)])
+        #expect(!idle.on && idle.title == trValue("Standby") && idle.settings.isEmpty && idle.sliders.isEmpty)
+        #expect(!(Mirror(reflecting: idle.body).children.first { $0.label == "onPower" }?.value is () -> Void))
+        #expect(detail(named, ["2.1": .int(5)]).on)
+        #expect(!detail(named, ["2.1": .int(6)]).on)
+        let noStatus = detail(properties, ["2.2": .int(100)])
+        #expect(!noStatus.on && noStatus.title == L("在线", "Online") && noStatus.readingValue == "100")
+    }
+
+    @Test func steamerDemoRoutingAndProps() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d54" })
+        var state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.category == .steamer }.map(\.did) == ["d54"])
+        #expect(device.model == "xiaomi.esteamer.demo" && device.form == nil)
+        #expect(device.homeId == "h2" && device.roomName == L("厨房", "Kitchen"))
+        #expect(model.devices.first { $0.did == "d53" }?.category == .airFryer)
+        #expect(device.icon == "heat.waves" && zhCategory(device.category) == L("电蒸锅", "Steamer"))
+        #expect(NSImage(systemSymbolName: device.icon, accessibilityDescription: nil) != nil)
+        #expect(DeviceCategory.allCases.filter { $0 != .steamer }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .steamer) == .badge && HouseChipStyle.tint(.steamer) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:electric-steamer:0")
+        let service = try #require(state.spec?.controlServices.first { $0.name == "electric-steamer" })
+        #expect(service.properties.allSatisfy { !$0.writable } && service.prop("on") == nil && service.actions.isEmpty)
+        #expect(state.values["2.1"] == .int(4))
+
+        func find<T>(_ type: T.Type, in value: Any) -> T? {
+            if let match = value as? T { return match }
+            return Mirror(reflecting: value).children.lazy.compactMap { find(type, in: $0.value) }.first
+        }
+        for (code, online, active, title) in [(4, true, true, L("烹饪中", "Cooking")), (6, true, true, L("保温中", "Keeping warm")),
+                                             (1, true, false, L("待机", "Standby")), (0, true, false, L("已关机", "Off")),
+                                             (4, false, false, L("离线", "Offline"))] {
+            device.isOnline = online
+            state.values["2.1"] = .int(code)
+            let routed = TypeDetailView(device: device, state: state).body
+            let detail = try #require(find(SteamerDetail.self, in: routed))
+            #expect(find(DeviceCardView.self, in: routed) == nil)
+            #expect(detail.on == active && detail.title == title)
+            #expect(detail.readingValue == "100" && detail.readingUnit == "°C")
+            #expect(detail.dc.num(detail.left) == 12 && detail.left?.unit == "minutes")
+            #expect(detail.settings.isEmpty && detail.sliders.isEmpty)
+            let fields = Mirror(reflecting: detail.body).children
+            let art = try #require(fields.first { $0.label == "art" }?.value as? () -> SteamerArt)
+            #expect(art().on == active && art().tint == device.category.color)
+            #expect(!(fields.first { $0.label == "onPower" }?.value is () -> Void))
+        }
+        let idle = offArt(device, tint: device.category.color)
+        #expect(try #require(find(SteamerArt.self, in: idle)).on == false)
+        #expect(find(GenericArt.self, in: idle) == nil && find(CookerArt.self, in: idle) == nil)
+        #expect(find(OvenArt.self, in: idle) == nil && find(MicrowaveArt.self, in: idle) == nil && find(AirFryerArt.self, in: idle) == nil)
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "steamer" })
+        #expect(find(SteamerArt.self, in: gallery.1)?.on == true && find(SteamerArt.self, in: gallery.2)?.on == false)
+    }
+
+    @Test func steamerBadgesAreBundledAtNativeSize() throws {
+        for suffix in ["on", "off"] {
+            let url = try #require(AppResources.url("badge-steamer-" + suffix, "png", subdirectory: "House")
+                ?? AppResources.url("badge-steamer-" + suffix, "png"))
+            let image = try #require(NSImage(contentsOf: url))
+            #expect(image.size == NSSize(width: 12, height: 12))
+            #expect(HouseAssets.badge(.steamer, on: suffix == "on") != nil)
+            for other in [DeviceCategory.kitchen, .oven, .microwave, .airFryer, .other] {
+                #expect(image.tiffRepresentation != HouseAssets.badge(other, on: suffix == "on")?.tiffRepresentation)
+            }
+        }
+    }
+
     @Test func petWatererUsesOnlyExposedProperties() throws {
         let device = Device(did: "demo", name: "Demo", model: "vendor.pet_waterer.demo", isOnline: true)
         func detail(_ properties: [[String: Any]], _ values: [String: PropValue]) -> PetWatererDetail {
@@ -619,13 +730,13 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box"), (.hairDryer, "hair-dryer"), (.airFryer, "air-fryer")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box"), (.hairDryer, "hair-dryer"), (.airFryer, "air-fryer"), (.steamer, "steamer")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 51)
+        #expect(ArtGallery.rows.count == 52)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
     }
 

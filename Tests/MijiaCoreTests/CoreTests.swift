@@ -2,6 +2,25 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct SteamerCategoryTests {
+    @Test func steamerModels() {
+        #expect(DeviceCategory.steamer.rawValue == "steamer")
+        for model in ["xiaomi.esteamer.mes01", "XIAOMI.ESTEAMER.MES01", "xiaomi.esteamer.demo",
+                      "vendor.steamer.demo", "vendor.electric-steamer.demo", "vendor.electric_steamer.demo"] {
+            #expect(DeviceCategory.guess(model) == .steamer)
+        }
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (prefix, category) in [("chunmi.cooker", DeviceCategory.kitchen), ("chunmi.oven", .oven),
+                                   ("chunmi.microwaveoven", .microwave), ("xiaomi.fryer", .airFryer),
+                                   ("vendor.kettle", .kitchen), ("vendor.printer", .printer)] {
+            #expect(DeviceCategory.guess(prefix + ".demo") == category)
+            #expect(DeviceCategory.guess(prefix + ".steamer.demo") == category)
+        }
+    }
+}
+
 @Suite struct AirFryerCategoryTests {
     @Test func airFryerModels() {
         for model in ["xiaomi.fryer.maf65", "xiaomi.fryer.maf16", "XIAOMI.FRYER.MAF65", "xiaomi.fryer.demo",

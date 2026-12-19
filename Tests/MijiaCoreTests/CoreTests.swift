@@ -2,6 +2,33 @@ import Foundation
 import Testing
 @testable import MijiaCore
 
+@Suite struct CoffeeMachineCategoryTests {
+    @Test func coffeeMachineModels() {
+        #expect(DeviceCategory.coffeeMachine.rawValue == "coffee-machine")
+        for model in ["scishare.coffee.s1102", "scishare.coffee.s1301", "XIAOMI.COFFEE.M1", "xiaomi.coffee.m1",
+                      "xiaomi.coffee.demo", "vendor.coffee-machine.demo", "vendor.coffee_machine.demo",
+                      "vendor.coffeemachine.demo"] {
+            #expect(DeviceCategory.guess(model) == .coffeeMachine)
+            #expect(DeviceCategory.guess(model) != .kitchen)
+            #expect(DeviceCategory.guess(model) != .waterDispenser)
+            #expect(DeviceCategory.guess(model) != .other)
+        }
+        #expect(DeviceCategory.guess("chunmi.cooker.demo") == .kitchen)
+        #expect(DeviceCategory.guess("xiaomi.fryer.demo") == .airFryer)
+        #expect(DeviceCategory.guess("xiaomi.esteamer.demo") == .steamer)
+        #expect(DeviceCategory.guess("yunmi.ysj.demo") == .waterDispenser)
+    }
+
+    @Test func earlierCategoriesKeepPriority() {
+        for (prefix, category) in [("chunmi.cooker", DeviceCategory.kitchen), ("xiaomi.fryer", .airFryer),
+                                   ("xiaomi.esteamer", .steamer), ("yunmi.ysj", .waterDispenser),
+                                   ("vendor.kettle", .kitchen), ("vendor.printer", .printer)] {
+            #expect(DeviceCategory.guess(prefix + ".demo") == category)
+            #expect(DeviceCategory.guess(prefix + ".coffee.demo") == category)
+        }
+    }
+}
+
 @Suite struct SteamerCategoryTests {
     @Test func steamerModels() {
         #expect(DeviceCategory.steamer.rawValue == "steamer")

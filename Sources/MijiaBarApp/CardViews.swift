@@ -282,6 +282,7 @@ func zhCategory(_ c: DeviceCategory) -> String {
     case .hairDryer: return L("吹风机", "Hair dryer")
     case .airFryer: return L("空气炸锅", "Air fryer")
     case .steamer: return L("电蒸锅", "Steamer")
+    case .coffeeMachine: return L("咖啡机", "Coffee Machine")
     case .other: return L("设备", "Device")
     case .airPurifier: return L("空气净化器", "Air purifier")
     case .curtain: return L("窗帘", "Curtain")

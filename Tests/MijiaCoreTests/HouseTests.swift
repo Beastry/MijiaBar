@@ -103,6 +103,8 @@ private func resolve(_ ds: [Device], _ cfg: HomeHouse? = nil, hidden: Set<String
         #expect(k("lumi.gateway.mgl03") == .badge)
         #expect(k("isa.camera.hlc7") == .badge)
         #expect(k("xiaomi.esteamer.mes01") == .badge)
+        #expect(k("xiaomi.coffee.demo") == .badge)
+        #expect(k("scishare.coffee.s1102") == .badge)
         #expect(k("minij.washer.v5") == .fixture(.washer))
         #expect(k("zimi.waterheater.e1") == .fixture(.waterHeater))
         // 六种落地电器都有灯具位美术
@@ -409,6 +411,8 @@ private func resolve(_ ds: [Device], _ cfg: HomeHouse? = nil, hidden: Set<String
         #expect(DeviceCategory.guess("chunmi.microwaveoven.demo") == .microwave)
         #expect(DeviceCategory.guess("vendor.hair_dryer.demo") == .hairDryer)
         #expect(DeviceCategory.guess("vendor.hair-dryer.demo") != .washer)
+        #expect(DeviceCategory.guess("xiaomi.coffee.m1") == .coffeeMachine)
+        #expect(DeviceCategory.guess("scishare.coffee.s1301") == .coffeeMachine)
         #expect(DeviceCategory.guess("zimi.waterheater.e1") == .waterHeater)
         #expect(DeviceCategory.guess("zhimi.heater.za1") == .heater)
     }

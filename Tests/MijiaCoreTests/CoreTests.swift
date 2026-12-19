@@ -29,6 +29,24 @@ import Testing
     }
 }
 
+@Suite struct RouterCategoryTests {
+    @Test func routerModels() {
+        #expect(DeviceCategory.router.rawValue == "router")
+        for model in ["xiaomi.router.r3600", "xiaomi.router.ax3000", "xiaomi.router.be7000", "redmi.router.ax6",
+                      "xiaomi.router.demo", "vendor.wifi-router.demo", "vendor.wifi_router.demo", "XIAOMI.MIWIFI.DEMO"] {
+            #expect(DeviceCategory.guess(model) == .router)
+            #expect(DeviceCategory.guess(model) != .gateway)
+            #expect(DeviceCategory.guess(model) != .other)
+        }
+    }
+
+    @Test func routerDoesNotStealGatewayModels() {
+        for model in ["lumi.gateway.mgl03", "lumi.gateway.aqhm01", "LUMI.GATEWAY.DEMO"] {
+            #expect(DeviceCategory.guess(model) == .gateway)
+        }
+    }
+}
+
 @Suite struct SteamerCategoryTests {
     @Test func steamerModels() {
         #expect(DeviceCategory.steamer.rawValue == "steamer")

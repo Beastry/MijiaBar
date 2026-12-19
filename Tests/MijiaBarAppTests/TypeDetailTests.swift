@@ -842,14 +842,89 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box"), (.hairDryer, "hair-dryer"), (.airFryer, "air-fryer"), (.steamer, "steamer"), (.coffeeMachine, "coffee-machine")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box"), (.hairDryer, "hair-dryer"), (.airFryer, "air-fryer"), (.steamer, "steamer"), (.coffeeMachine, "coffee-machine"), (.router, "router")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 53)
+        #expect(ArtGallery.rows.count == 54)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
+    }
+
+    @Test func routerUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "xiaomi.router.demo")
+        func detail(_ properties: [[String: Any]], _ values: [String: PropValue], online: Bool = true) -> RouterDetail {
+            var sample = device
+            sample.isOnline = online
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "router", "properties": properties]]])
+            return RouterDetail(dc: DC(device: sample, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        }
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "status", "format": "uint8", "access": ["read"], "value-list": [["value": 1, "description": "Connected"], ["value": 0, "description": "Offline"]]],
+            ["iid": 3, "type": "connected-device-number", "format": "uint16", "access": ["read"]],
+            ["iid": 4, "type": "download-speed", "format": "uint32", "access": ["read"], "unit": "Mbps"],
+            ["iid": 5, "type": "upload-speed", "format": "uint32", "access": ["read"], "unit": "Mbps"],
+            ["iid": 6, "type": "wifi-enabled", "format": "bool", "access": ["read", "write"]],
+            ["iid": 7, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Auto"]]],
+            ["iid": 8, "type": "signal-level", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1]]]
+        var values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(8), "2.4": .int(120), "2.5": .int(20), "2.6": .bool(true), "2.7": .int(0), "2.8": .int(80)]
+        let full = detail(properties, values)
+        #expect(full.on && full.title == trValue("Connected") && full.writablePower?.key == "2.1")
+        #expect(full.readingValue == trValue("Connected") && full.readingUnit == "" && full.readingCaption == L("状态", "Status"))
+        #expect(full.settings.map(\.name) == ["wifi-enabled", "mode"])
+        #expect(full.sliders.map(\.name) == ["signal-level"])
+        #expect(full.readouts.compactMap { $0.1 }.contains(L("连接设备", "Connected devices") + " 8"))
+        #expect(Mirror(reflecting: full.body).children.first { $0.label == "onPower" }?.value is () -> Void)
+        values.removeValue(forKey: "2.2")
+        #expect(detail(properties, values).readingValue == "8" && detail(properties, values).readingCaption == L("连接设备", "Connected devices"))
+        values.removeValue(forKey: "2.3")
+        #expect(detail(properties, values).readingValue == "120" && detail(properties, values).readingUnit == "Mbps")
+        let readOnly = properties.map { property -> [String: Any] in
+            var result = property; result["access"] = ["read"]; return result
+        }
+        let noWrites = detail(readOnly, values)
+        #expect(noWrites.writablePower == nil && noWrites.settings.isEmpty && noWrites.sliders.isEmpty)
+        #expect(!(Mirror(reflecting: noWrites.body).children.first { $0.label == "onPower" }?.value is () -> Void))
+        #expect(!detail(properties, ["2.1": .bool(false), "2.2": .int(1)]).on && detail(properties, ["2.1": .bool(false), "2.2": .int(1)]).title == trValue("Connected"))
+        #expect(!detail(properties, values, online: false).on && detail(properties, values, online: false).title == L("离线", "Offline"))
+    }
+
+    @Test func routerDemoRoutingAndArt() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d56" })
+        let state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.category == .router }.map(\.did) == ["d56"])
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room") && !model.devices.contains { $0.homeId == "h1" && $0.category == .router })
+        #expect(device.model == "xiaomi.router.demo" && device.icon == "wifi.router" && zhCategory(device.category) == L("路由器", "Router"))
+        #expect(NSImage(systemSymbolName: device.icon, accessibilityDescription: nil) != nil)
+        #expect(device.category.color == Color(red: 0.16, green: 0.44, blue: 0.78))
+        #expect(DeviceCategory.allCases.filter { $0 != .router }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .router) == .badge && HouseChipStyle.tint(.router) == device.category.color)
+        #expect(state.spec?.type == "urn:miot-spec-v2:device:router:0")
+        #expect(state.spec?.controlServices.first?.prop("connected-device-number") != nil && state.values["2.3"] == .int(8))
+        func find<T>(_ type: T.Type, in value: Any) -> T? {
+            if let match = value as? T { return match }
+            return Mirror(reflecting: value).children.lazy.compactMap { find(type, in: $0.value) }.first
+        }
+        let routed = TypeDetailView(device: device, state: state).body
+        let detail = try #require(find(RouterDetail.self, in: routed))
+        #expect(find(DeviceCardView.self, in: routed) == nil && detail.on && detail.readingValue == L("在线", "Online"))
+        let fields = Mirror(reflecting: detail.body).children
+        let art = try #require(fields.first { $0.label == "art" }?.value as? () -> RouterArt)
+        #expect(art().on && art().tint == device.category.color)
+        let idle = offArt(device, tint: device.category.color)
+        #expect(find(RouterArt.self, in: idle)?.on == false && find(GenericArt.self, in: idle) == nil)
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "router" })
+        #expect(find(RouterArt.self, in: gallery.1)?.on == true && find(RouterArt.self, in: gallery.2)?.on == false)
+        for suffix in ["on", "off"] {
+            let url = try #require(AppResources.url("badge-router-" + suffix, "png", subdirectory: "House") ?? AppResources.url("badge-router-" + suffix, "png"))
+            #expect(try #require(NSImage(contentsOf: url)).size == NSSize(width: 12, height: 12))
+            #expect(HouseAssets.badge(.router, on: suffix == "on") != nil)
+        }
+        device.isOnline = false
+        #expect(!RouterDetail(dc: DC(device: device, state: state)).on)
     }
 
     @Test func microwaveDemoRoutingAndProps() throws {

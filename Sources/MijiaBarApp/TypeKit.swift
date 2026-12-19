@@ -330,6 +330,7 @@ extension View {
     case .fridge, .waterHeater: return dc.p("target-temperature")?.writable == true ? dc.p("target-temperature") : nil
     case .dehumidifier, .humidifier: return dc.p("target-humidity")?.writable == true ? dc.p("target-humidity") : nil
     case .tv, .speaker: return dc.p("volume", in: "speaker") ?? dc.p("volume")
+    case .router: return dc.spec?.controlServices.flatMap(\.properties).first { $0.writable && $0.isNumber && ($0.range?.count ?? 0) >= 2 }
     default: return nil
     }
 }

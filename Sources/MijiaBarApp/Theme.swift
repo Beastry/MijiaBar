@@ -79,6 +79,7 @@ extension DeviceCategory {
         case .airFryer: return "popcorn"
         case .steamer: return "heat.waves"
         case .coffeeMachine: return "cup.and.heat.waves"
+        case .router: return "wifi.router"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -122,6 +123,7 @@ extension DeviceCategory {
         case .airFryer: return Color(red: 0.90, green: 0.48, blue: 0.14)
         case .steamer: return Color(red: 0.13, green: 0.62, blue: 0.55)
         case .coffeeMachine: return Color(red: 0.45, green: 0.28, blue: 0.18)
+        case .router: return Color(red: 0.16, green: 0.44, blue: 0.78)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown

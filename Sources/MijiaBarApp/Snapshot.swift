@@ -70,6 +70,7 @@ extension AppModel {
             dev("d53", L("空气炸锅", "Air fryer"), "xiaomi.fryer.demo", L("厨房", "Kitchen"), home: "h2"),
             dev("d54", L("电蒸锅", "Steamer"), "xiaomi.esteamer.demo", L("厨房", "Kitchen"), home: "h2"),
             dev("d55", L("咖啡机", "Coffee Machine"), "xiaomi.coffee.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d56", L("路由器", "Router"), "xiaomi.router.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -240,6 +241,13 @@ extension AppModel {
                 P(2, 3, "mode", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Auto")]),
                 P(2, 4, "target-temperature", "uint8", ["read", "notify"], unit: "celsius")])])
         states["d55"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(2), "2.3": .int(0), "2.4": .int(92)], spec: coffee, legacy: false, source: "cloud")
+        let router = DeviceSpec(type: "urn:miot-spec-v2:device:router:0", description: "Router", services: [
+            S(2, "router", [P(2, 1, "on", "bool", ["read", "notify"]),
+                P(2, 2, "status", "uint8", ["read", "notify"], opts: [
+                    ValueOption(value: 0, description: L("离线", "Offline")), ValueOption(value: 1, description: L("在线", "Online"))]),
+                P(2, 3, "connected-device-number", "uint16", ["read", "notify"]),
+                P(2, 4, "download-speed", "uint32", ["read", "notify"], unit: "Mbps")])])
+        states["d56"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(8), "2.4": .int(120)], spec: router, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -393,6 +401,7 @@ struct ArtGallery: View {
             ("air-fryer", AnyView(AirFryerArt(on: true, tint: DeviceCategory.airFryer.color)), AnyView(AirFryerArt(on: false, tint: DeviceCategory.airFryer.color))),
             ("steamer", AnyView(SteamerArt(on: true, tint: DeviceCategory.steamer.color)), AnyView(SteamerArt(on: false, tint: DeviceCategory.steamer.color))),
             ("coffee-machine", AnyView(CoffeeMachineArt(on: true, tint: DeviceCategory.coffeeMachine.color)), AnyView(CoffeeMachineArt(on: false, tint: DeviceCategory.coffeeMachine.color))),
+            ("router", AnyView(RouterArt(on: true, tint: DeviceCategory.router.color)), AnyView(RouterArt(on: false, tint: DeviceCategory.router.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -675,6 +684,9 @@ enum Snapshot {
             m.page = .detail("d55"); render(root, f("coffee-machine"))
             m.states["d55"]?.values["2.1"] = .bool(false); m.states["d55"]?.values["2.2"] = .int(1); render(root, f("coffee-machine-idle"))
             m.states["d55"]?.values["2.1"] = .bool(true); m.states["d55"]?.values["2.2"] = .int(2)
+            m.page = .detail("d56"); render(root, f("router"))
+            m.states["d56"]?.values["2.1"] = .bool(false); m.states["d56"]?.values["2.2"] = .int(0); render(root, f("router-idle"))
+            m.states["d56"]?.values["2.1"] = .bool(true); m.states["d56"]?.values["2.2"] = .int(1)
             m.states["d34"]?.values["2.1"] = .bool(true)
             m.page = .detail("d25"); render(root, f("purifier"))
             m.page = .detail("d26"); render(root, f("motion"))

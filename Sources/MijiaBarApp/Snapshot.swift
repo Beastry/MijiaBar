@@ -69,6 +69,7 @@ extension AppModel {
             dev("d52", L("吹风机", "Hair dryer"), "dreame.hairdryer.demo", L("客厅", "Living room"), home: "h2"),
             dev("d53", L("空气炸锅", "Air fryer"), "xiaomi.fryer.demo", L("厨房", "Kitchen"), home: "h2"),
             dev("d54", L("电蒸锅", "Steamer"), "xiaomi.esteamer.demo", L("厨房", "Kitchen"), home: "h2"),
+            dev("d55", L("咖啡机", "Coffee Machine"), "xiaomi.coffee.demo", L("厨房", "Kitchen"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -231,6 +232,14 @@ extension AppModel {
                 P(2, 2, "target-temperature", "uint8", ["read", "notify"], unit: "celsius"),
                 P(2, 3, "left-time", "uint16", ["read", "notify"], unit: "minutes")])])
         states["d54"] = DeviceState(values: ["2.1": .int(4), "2.2": .int(100), "2.3": .int(12)], spec: steamer, legacy: false, source: "cloud")
+        let coffee = DeviceSpec(type: "urn:miot-spec-v2:device:coffee-machine:0", description: "Coffee Machine", services: [
+            S(2, "coffee-machine", [P(2, 1, "on", "bool", ["read", "notify"]),
+                P(2, 2, "status", "uint8", ["read", "notify"], opts: [
+                    ValueOption(value: 1, description: L("待机", "Idle")), ValueOption(value: 2, description: L("忙碌", "Busy")),
+                    ValueOption(value: 3, description: L("预热中", "Preheating"))]),
+                P(2, 3, "mode", "uint8", ["read", "notify"], opts: [ValueOption(value: 0, description: "Auto")]),
+                P(2, 4, "target-temperature", "uint8", ["read", "notify"], unit: "celsius")])])
+        states["d55"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(2), "2.3": .int(0), "2.4": .int(92)], spec: coffee, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -383,6 +392,7 @@ struct ArtGallery: View {
             ("hair-dryer", AnyView(HairDryerArt(on: true, tint: DeviceCategory.hairDryer.color)), AnyView(HairDryerArt(on: false, tint: DeviceCategory.hairDryer.color))),
             ("air-fryer", AnyView(AirFryerArt(on: true, tint: DeviceCategory.airFryer.color)), AnyView(AirFryerArt(on: false, tint: DeviceCategory.airFryer.color))),
             ("steamer", AnyView(SteamerArt(on: true, tint: DeviceCategory.steamer.color)), AnyView(SteamerArt(on: false, tint: DeviceCategory.steamer.color))),
+            ("coffee-machine", AnyView(CoffeeMachineArt(on: true, tint: DeviceCategory.coffeeMachine.color)), AnyView(CoffeeMachineArt(on: false, tint: DeviceCategory.coffeeMachine.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -662,6 +672,9 @@ enum Snapshot {
             m.page = .detail("d54"); render(root, f("steamer"))
             m.states["d54"]?.values["2.1"] = .int(1); render(root, f("steamer-idle"))
             m.states["d54"]?.values["2.1"] = .int(4)
+            m.page = .detail("d55"); render(root, f("coffee-machine"))
+            m.states["d55"]?.values["2.1"] = .bool(false); m.states["d55"]?.values["2.2"] = .int(1); render(root, f("coffee-machine-idle"))
+            m.states["d55"]?.values["2.1"] = .bool(true); m.states["d55"]?.values["2.2"] = .int(2)
             m.states["d34"]?.values["2.1"] = .bool(true)
             m.page = .detail("d25"); render(root, f("purifier"))
             m.page = .detail("d26"); render(root, f("motion"))

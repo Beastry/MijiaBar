@@ -71,6 +71,7 @@ extension AppModel {
             dev("d54", L("电蒸锅", "Steamer"), "xiaomi.esteamer.demo", L("厨房", "Kitchen"), home: "h2"),
             dev("d55", L("咖啡机", "Coffee Machine"), "xiaomi.coffee.demo", L("厨房", "Kitchen"), home: "h2"),
             dev("d56", L("路由器", "Router"), "xiaomi.router.demo", L("客厅", "Living room"), home: "h2"),
+            dev("d57", L("投影仪", "Projector"), "fengmi.projector.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -248,6 +249,15 @@ extension AppModel {
                 P(2, 3, "connected-device-number", "uint16", ["read", "notify"]),
                 P(2, 4, "download-speed", "uint32", ["read", "notify"], unit: "Mbps")])])
         states["d56"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(8), "2.4": .int(120)], spec: router, legacy: false, source: "cloud")
+        let projector = DeviceSpec(type: "urn:miot-spec-v2:device:projector:0", description: "Projector", services: [
+            S(2, "projector", [P(2, 1, "on", "bool", ["read", "write", "notify"]),
+                P(2, 2, "status", "uint8", ["read", "notify"], opts: [
+                    ValueOption(value: 0, description: L("待机", "Standby")), ValueOption(value: 1, description: L("播放中", "Playing"))]),
+                P(2, 3, "brightness", "uint8", ["read", "write", "notify"], range: [0, 100, 1], unit: "percentage"),
+                P(2, 4, "volume", "uint8", ["read", "write", "notify"], range: [0, 100, 1], unit: "percentage"),
+                P(2, 5, "mode", "uint8", ["read", "write", "notify"], opts: [
+                    ValueOption(value: 0, description: L("标准", "Standard")), ValueOption(value: 1, description: L("明亮", "Bright"))])])])
+        states["d57"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(78), "2.4": .int(36), "2.5": .int(0)], spec: projector, legacy: false, source: "cloud")
         let humidifier = DeviceSpec(type: "", description: "", services: [S(2, "humidifier", [
             P(2, 1, "on", "bool"), P(2, 2, "target-humidity", "uint8", range: [30, 80, 5], unit: "percentage"),
             P(2, 3, "mode", "uint8", opts: [ValueOption(value: 0, description: "Auto"), ValueOption(value: 1, description: "Manual")]),
@@ -402,6 +412,7 @@ struct ArtGallery: View {
             ("steamer", AnyView(SteamerArt(on: true, tint: DeviceCategory.steamer.color)), AnyView(SteamerArt(on: false, tint: DeviceCategory.steamer.color))),
             ("coffee-machine", AnyView(CoffeeMachineArt(on: true, tint: DeviceCategory.coffeeMachine.color)), AnyView(CoffeeMachineArt(on: false, tint: DeviceCategory.coffeeMachine.color))),
             ("router", AnyView(RouterArt(on: true, tint: DeviceCategory.router.color)), AnyView(RouterArt(on: false, tint: DeviceCategory.router.color))),
+            ("projector", AnyView(ProjectorArt(on: true, tint: DeviceCategory.projector.color)), AnyView(ProjectorArt(on: false, tint: DeviceCategory.projector.color))),
             ("camera", AnyView(CameraArt(on: true, tint: .purple)), AnyView(CameraArt(on: false, tint: .purple))),
             ("tv", AnyView(TVArt(on: true, playing: true, tint: .indigo)), AnyView(TVArt(on: false, playing: false, tint: .indigo))),
             ("speaker", AnyView(SpeakerArt(playing: true, volume: 0.6, tint: .pink)), AnyView(SpeakerArt(playing: false, volume: 0.6, tint: .pink))),
@@ -687,6 +698,9 @@ enum Snapshot {
             m.page = .detail("d56"); render(root, f("router"))
             m.states["d56"]?.values["2.1"] = .bool(false); m.states["d56"]?.values["2.2"] = .int(0); render(root, f("router-idle"))
             m.states["d56"]?.values["2.1"] = .bool(true); m.states["d56"]?.values["2.2"] = .int(1)
+            m.page = .detail("d57"); render(root, f("projector"))
+            m.states["d57"]?.values["2.1"] = .bool(false); m.states["d57"]?.values["2.2"] = .int(0); render(root, f("projector-idle"))
+            m.states["d57"]?.values["2.1"] = .bool(true); m.states["d57"]?.values["2.2"] = .int(1)
             m.states["d34"]?.values["2.1"] = .bool(true)
             m.page = .detail("d25"); render(root, f("purifier"))
             m.page = .detail("d26"); render(root, f("motion"))

@@ -15,6 +15,19 @@ PAL = {
     "R": (179, 107, 122),
 }
 SPRITES = {
+    "projector": """
+............
+....b...b...
+..kkkkkkkk..
+.kwwwwwwwwk.
+kwwkddkwwwwk
+kwwkddkwwwwk
+kwwwwwwwwwwk
+kwwgwwggwwwk
+.kwwwwwwwwk.
+..kkkkkkkk..
+...kk..kk...
+............""",
     "router": """
 ..k..k......
 ..k..k......

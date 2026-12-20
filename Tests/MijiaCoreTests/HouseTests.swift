@@ -107,6 +107,7 @@ private func resolve(_ ds: [Device], _ cfg: HomeHouse? = nil, hidden: Set<String
         #expect(k("scishare.coffee.s1102") == .badge)
         #expect(k("xiaomi.router.r3600") == .badge)
         #expect(k("redmi.router.ax6") == .badge)
+        #expect(k("fengmi.projector.m045j") == .badge)
         #expect(k("minij.washer.v5") == .fixture(.washer))
         #expect(k("zimi.waterheater.e1") == .fixture(.waterHeater))
         // 六种落地电器都有灯具位美术
@@ -123,6 +124,17 @@ private func resolve(_ ds: [Device], _ cfg: HomeHouse? = nil, hidden: Set<String
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         for suffix in ["on", "off"] {
             let data = try Data(contentsOf: root.appendingPathComponent("Sources/MijiaBarApp/Resources/House/badge-router-\(suffix).png"))
+            #expect(data.prefix(8) == Data([137, 80, 78, 71, 13, 10, 26, 10]))
+            let width = data[16..<20].reduce(0) { ($0 << 8) | UInt32($1) }
+            let height = data[20..<24].reduce(0) { ($0 << 8) | UInt32($1) }
+            #expect(width == 12 && height == 12)
+        }
+    }
+
+    @Test func projectorBadgesAreBundledAtNativeSize() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        for suffix in ["on", "off"] {
+            let data = try Data(contentsOf: root.appendingPathComponent("Sources/MijiaBarApp/Resources/House/badge-projector-\(suffix).png"))
             #expect(data.prefix(8) == Data([137, 80, 78, 71, 13, 10, 26, 10]))
             let width = data[16..<20].reduce(0) { ($0 << 8) | UInt32($1) }
             let height = data[20..<24].reduce(0) { ($0 << 8) | UInt32($1) }

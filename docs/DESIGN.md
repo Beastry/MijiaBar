@@ -101,6 +101,8 @@ MijiaBar 一天会被打开几十次。用得越频繁，动画就越要少、�
 
 路由器（router，如 `xiaomi.router.r3600`、`xiaomi.router.ax3000`、`xiaomi.router.be7000`、`redmi.router.ax6`）独立归为 `router`，与网关和通用设备分开。`RouterDetail` + `RouterArt` 使用低矮横向机身、后侧天线、前侧状态灯和无线信号弧线；在线且开启时状态灯亮起，离线、关机或空闲时熄灭。详情优先显示状态、连接设备数量或下载速度，只显示真实规格中的电源、Wi-Fi 和其他读写属性，不虚构控制。小屋只用徽章。
 
+投影仪（projector，如 `fengmi.projector.m045j`、`fengmi.projector.l176fcn`、`xiaomi.projector.p1`、`mijia.projector.m055mgn`、`wanbo.projector.t2max`）独立归为 `projector`，与电视、摄像机和通用设备分开。`ProjectorDetail` + `ProjectorArt` 使用紧凑桌面机身、侧面散热孔、偏置前镜头和投影光束；在线且开启时镜头、状态灯和光束带上设备色，待机、关机或离线时镜头变暗、光束消失。详情优先显示真实亮度、音量或状态，只显示规格中真实可写的电源、输入、模式和其他属性，不虚构控制。小屋只用徽章。
+
 空气检测仪（air monitor，`airmonitor` / `air-monitor` / `air_monitor` / `.airm.`）与饮水机、网关一样有独立类别：`air-monitor` 使用 `AirMonitorDetail` + `AirMonitorArt`（矮立式桌面矩形机身、正面读数屏和传感器格栅），不借用空气净化器、温度计或通用插画。详情以 PM2.5、CO₂、空气质量指数或温度为主读数；只显示真实规格中的读数和屏幕控制，不给常开设备虚构电源开关。小屋使用专属徽章，不新增固定装置。
 
 体重秤 / 体脂秤（scale，`.scale.` / `.scales.` / `.scale_` / `bodyfat` / `body-fat` / `body_fat`）同样独立归为 `scale`，加入专属 `TypeShell` 页面列表：`ScaleDetail` + `ScaleArt` 使用低矮矩形平台、中央读数屏和四只短脚，不借用通用方块、冰箱或温度计插画。详情优先显示最近体重（kg），其次 BMI；体脂、肌肉、心率、阻抗、单位、电量和设置仅按真实属性显示，不虚构电源开关。离线保留最近读数但屏幕熄灭；小屋只新增体重秤徽章，不新增固定装置。

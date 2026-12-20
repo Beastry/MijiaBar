@@ -80,6 +80,7 @@ extension DeviceCategory {
         case .steamer: return "heat.waves"
         case .coffeeMachine: return "cup.and.heat.waves"
         case .router: return "wifi.router"
+        case .projector: return "videoprojector"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -124,6 +125,7 @@ extension DeviceCategory {
         case .steamer: return Color(red: 0.13, green: 0.62, blue: 0.55)
         case .coffeeMachine: return Color(red: 0.45, green: 0.28, blue: 0.18)
         case .router: return Color(red: 0.16, green: 0.44, blue: 0.78)
+        case .projector: return Color(red: 0.40, green: 0.32, blue: 0.76)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown
@@ -192,6 +194,6 @@ func zhName(_ name: String, fallback: String) -> String {
              "switch": "开关", "light": "灯", "fan": "风扇", "air-conditioner": "空调", "heater": "取暖器", "dehumidifier": "除湿机",
              "environment": "环境", "battery": "电池", "fan-control": "风速控制", "power-consumption-service": "电量统计", "toggle": "切换",
              "electric-current": "电流", "default-power-on-state": "上电状态", "horizontal-swing-included-angle": "摆风角度", "brightness-delay": "渐变时长", "night-light": "夜灯", "volume": "音量", "mute": "静音", "power-off-delay-time": "延时关闭", "anion": "负离子", "child-lock": "童锁", "filter-life-level": "滤芯寿命", "dry-after-off": "关机烘干", "fan-percent": "风速", "speed": "转速", "illumination": "光照", "motion-state": "有人移动", "submersion-state": "浸水", "contact-state": "开合", "gas-concentration": "燃气浓度", "voltage": "电压", "temperature-humidity-sensor": "温湿度传感器", "screen": "屏幕", "flow-rate": "流速",
-             "pm2.5-density": "PM2.5", "pm10-density": "PM10", "air-quality-index": "空气质量指数", "air-quality": "空气质量", "air-purifier": "空气净化器", "filter": "滤芯"]
+             "pm2.5-density": "PM2.5", "pm10-density": "PM10", "air-quality-index": "空气质量指数", "air-quality": "空气质量", "air-purifier": "空气净化器", "filter": "滤芯", "input-control": "输入", "working-time": "工作时间", "work-time": "工作时间"]
     return m[name].map { L($0, $0) } ?? (fallback.isEmpty ? name : fallback)
 }

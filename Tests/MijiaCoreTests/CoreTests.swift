@@ -47,6 +47,25 @@ import Testing
     }
 }
 
+@Suite struct ProjectorCategoryTests {
+    @Test func projectorModels() {
+        #expect(DeviceCategory.projector.rawValue == "projector")
+        for model in ["fengmi.projector.m045j", "fengmi.projector.l176fcn", "xiaomi.projector.p1",
+                      "mijia.projector.m055mgn", "wanbo.projector.t2max", "fengmi.projector.demo",
+                      "vendor.projector-demo", "vendor.projector_demo"] {
+            #expect(DeviceCategory.guess(model) == .projector)
+            #expect(DeviceCategory.guess(model) != .tv)
+            #expect(DeviceCategory.guess(model) != .camera)
+            #expect(DeviceCategory.guess(model) != .other)
+        }
+    }
+
+    @Test func projectorDoesNotStealEarlierCategories() {
+        #expect(DeviceCategory.guess("xiaomi.tv.projector.demo") == .tv)
+        #expect(DeviceCategory.guess("chuangmi.camera.projector.demo") == .camera)
+    }
+}
+
 @Suite struct SteamerCategoryTests {
     @Test func steamerModels() {
         #expect(DeviceCategory.steamer.rawValue == "steamer")

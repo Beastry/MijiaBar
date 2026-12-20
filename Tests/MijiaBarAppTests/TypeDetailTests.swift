@@ -842,14 +842,63 @@ import MijiaCore
         for (category, row) in [(DeviceCategory.humidifier, "humidifier"), (.vacuum, "vacuum"),
                                 (.fridge, "fridge"), (.washer, "washer"), (.waterHeater, "water-heater"), (.curtain, "curtain"), (.airPurifier, "air-purifier"),
                                 (.heater, "heater"), (.dehumidifier, "dehumidifier"), (.hood, "hood"), (.lock, "lock"), (.airer, "airer"), (.clock, "clock"), (.gateway, "gateway"), (.bathHeater, "bath-heater"),
-                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box"), (.hairDryer, "hair-dryer"), (.airFryer, "air-fryer"), (.steamer, "steamer"), (.coffeeMachine, "coffee-machine"), (.router, "router")] {
+                                (.speaker, "speaker"), (.kitchen, "cooker"), (.kitchen, "kettle"), (.kitchen, "dishwasher"), (.kitchen, "juicer"), (.kitchen, "ihcooker"), (.purifier, "purifier"), (.waterDispenser, "water-dispenser"), (.airMonitor, "air-monitor"), (.scale, "scale"), (.irRemote, "ir-remote"), (.oven, "oven"), (.wirelessSwitch, "wireless-switch"), (.microwave, "microwave"), (.petFeeder, "pet-feeder"), (.petWaterer, "pet-waterer"), (.litterBox, "litter-box"), (.hairDryer, "hair-dryer"), (.airFryer, "air-fryer"), (.steamer, "steamer"), (.coffeeMachine, "coffee-machine"), (.router, "router"), (.projector, "projector")] {
             let device = try #require(model.devices.first { $0.category == category })
             #expect(device.homeId == (category == .dehumidifier ? "h1" : "h2"))
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 54)
+        #expect(ArtGallery.rows.count == 55)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
+    }
+
+    @Test func projectorUsesOnlyExposedProperties() throws {
+        let device = Device(did: "demo", name: "Demo", model: "fengmi.projector.demo")
+        let properties: [[String: Any]] = [
+            ["iid": 1, "type": "on", "format": "bool", "access": ["read", "write"]],
+            ["iid": 2, "type": "status", "format": "uint8", "access": ["read"], "value-list": [["value": 0, "description": "Standby"], ["value": 1, "description": "Playing"]]],
+            ["iid": 3, "type": "brightness", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1], "unit": "percentage"],
+            ["iid": 4, "type": "volume", "format": "uint8", "access": ["read", "write"], "value-range": [0, 100, 1], "unit": "percentage"],
+            ["iid": 5, "type": "mode", "format": "uint8", "access": ["read", "write"], "value-list": [["value": 0, "description": "Standard"]]],
+            ["iid": 6, "type": "working-time", "format": "uint32", "access": ["read"]]]
+        let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "projector", "properties": properties]]])
+        let values: [String: PropValue] = ["2.1": .bool(true), "2.2": .int(1), "2.3": .int(78), "2.4": .int(36), "2.5": .int(0), "2.6": .int(42)]
+        let detail = ProjectorDetail(dc: DC(device: device, state: DeviceState(values: values, spec: spec, legacy: false, source: "cloud")))
+        #expect(detail.on && detail.title == trValue("Playing") && detail.writablePower?.key == "2.1")
+        #expect(detail.readingValue == "78" && detail.readingUnit == "%" && detail.readingCaption == L("亮度", "Brightness"))
+        #expect(detail.settings.map(\.name) == ["mode"] && detail.sliders.map(\.name) == ["brightness", "volume"])
+        #expect(detail.readouts.allSatisfy { $0.1 != nil })
+        let readOnly = properties.map { property -> [String: Any] in var copy = property; copy["access"] = ["read"]; return copy }
+        let noWrites = ProjectorDetail(dc: DC(device: device, state: DeviceState(values: values, spec: DeviceSpec.parse(["services": [["iid": 2, "type": "projector", "properties": readOnly]]]), legacy: false, source: "cloud")))
+        #expect(noWrites.writablePower == nil && noWrites.settings.isEmpty && noWrites.sliders.isEmpty)
+    }
+
+    @Test func projectorDemoRoutingAndArt() throws {
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d57" })
+        let state = try #require(model.states[device.did])
+        #expect(model.devices.filter { $0.category == .projector }.map(\.did) == ["d57"])
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room") && !model.devices.contains { $0.homeId == "h1" && $0.category == .projector })
+        #expect(device.model == "fengmi.projector.demo" && device.icon == "videoprojector" && zhCategory(device.category) == L("投影仪", "Projector"))
+        #expect(NSImage(systemSymbolName: device.icon, accessibilityDescription: nil) != nil)
+        #expect(device.category.color == Color(red: 0.40, green: 0.32, blue: 0.76))
+        #expect(DeviceCategory.allCases.filter { $0 != .projector }.allSatisfy { $0.color != device.category.color && $0.icon != device.icon })
+        #expect(HouseCatalog.deviceClass(category: .projector) == .badge && HouseChipStyle.tint(.projector) == device.category.color)
+        let routed = TypeDetailView(device: device, state: state).body
+        func find<T>(_ type: T.Type, in value: Any) -> T? {
+            if let match = value as? T { return match }
+            return Mirror(reflecting: value).children.lazy.compactMap { find(type, in: $0.value) }.first
+        }
+        let detail = try #require(find(ProjectorDetail.self, in: routed))
+        #expect(find(DeviceCardView.self, in: routed) == nil && detail.on)
+        let shell = detail.body
+        let art = try #require(Mirror(reflecting: shell).children.first { $0.label == "art" }?.value as? () -> ProjectorArt)
+        #expect(art().on && art().tint == device.category.color)
+        #expect(find(ProjectorArt.self, in: offArt(device, tint: device.category.color))?.on == false)
+        let gallery = try #require(ArtGallery.rows.first { $0.0 == "projector" })
+        #expect(find(ProjectorArt.self, in: gallery.1)?.on == true && find(ProjectorArt.self, in: gallery.2)?.on == false)
+        device.isOnline = false
+        #expect(!ProjectorDetail(dc: DC(device: device, state: state)).on)
     }
 
     @Test func routerUsesOnlyExposedProperties() throws {

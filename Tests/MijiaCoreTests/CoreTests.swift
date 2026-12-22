@@ -47,6 +47,33 @@ import Testing
     }
 }
 
+@Suite struct ToiletCategoryTests {
+    @Test func toiletModels() {
+        #expect(DeviceCategory.toilet.rawValue == "toilet")
+        for model in ["xiaomi.toilet.s1", "tinymu.toiletlid.v1", "tinymu.toiletlid.v2", "viomi.toilet.v1",
+                      "horow.toilet.s4", "zhimi.toilet.sa1", "babai.toilet.m1", "xiaomi.toilet.demo",
+                      "vendor.smart-toilet.demo", "vendor.smart_toilet.demo", "vendor.smarttoilet.demo"] {
+            #expect(DeviceCategory.guess(model) == .toilet)
+            #expect(DeviceCategory.guess(model) != .waterHeater)
+            #expect(DeviceCategory.guess(model) != .bathHeater)
+            #expect(DeviceCategory.guess(model) != .purifier)
+            #expect(DeviceCategory.guess(model) != .waterDispenser)
+            #expect(DeviceCategory.guess(model) != .other)
+        }
+    }
+
+    @Test func toiletDoesNotStealEarlierCategories() {
+        #expect(DeviceCategory.guess("zimi.waterheater.e1") == .waterHeater)
+        #expect(DeviceCategory.guess("viomi.waterheater.demo") == .waterHeater)
+        #expect(DeviceCategory.guess("yeelink.bhf_light.demo") == .bathHeater)
+        #expect(DeviceCategory.guess("xiaomi.waterpuri.demo") == .purifier)
+        #expect(DeviceCategory.guess("yunmi.ysj.demo") == .waterDispenser)
+        #expect(DeviceCategory.guess("zhimi.heater.za1") == .heater)
+        #expect(DeviceCategory.guess("xiaomi.tv.toilet.demo") == .tv)
+        #expect(DeviceCategory.guess("chuangmi.camera.toilet.demo") == .camera)
+    }
+}
+
 @Suite struct ProjectorCategoryTests {
     @Test func projectorModels() {
         #expect(DeviceCategory.projector.rawValue == "projector")

@@ -81,6 +81,7 @@ extension DeviceCategory {
         case .coffeeMachine: return "cup.and.heat.waves"
         case .router: return "wifi.router"
         case .projector: return "videoprojector"
+        case .toilet: return "toilet"
         case .other: return "square.grid.2x2"
         case .airPurifier: return "air.purifier"
         case .curtain: return "curtains.closed"
@@ -126,6 +127,7 @@ extension DeviceCategory {
         case .coffeeMachine: return Color(red: 0.45, green: 0.28, blue: 0.18)
         case .router: return Color(red: 0.16, green: 0.44, blue: 0.78)
         case .projector: return Color(red: 0.40, green: 0.32, blue: 0.76)
+        case .toilet: return Color(red: 0.28, green: 0.62, blue: 0.68)
         case .other: return .indigo
         case .airPurifier: return .cyan
         case .curtain: return .brown

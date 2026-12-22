@@ -85,7 +85,7 @@ MijiaBar 一天会被打开几十次。用得越频繁，动画就越要少、�
   - **不动的东西不加动画**：灯泡、摄像机没有循环动画（摄像机的状态灯常亮，不闪烁；隐私模式是镜头转出玻璃视野，而不是贴一个图标）；状态（开关、档位、色温）要在静止画面里也能看出来。
 - **应用图标**：和登录页同一个 `BrandMark`，`scripts/make-icon.sh` 按 macOS 图标模板（1024 画布、824 主体居中、自带投影）生成 `Resources/AppIcon.icns`。改标志时两处一起变。
 - **登录页**：顶部用 `BrandMark`（天蓝单色渐变圆角方块 + 白色房子，门里透出一点暖光；不要用蓝橙直接混合的渐变，中间会发灰发浊）；二维码放在白色卡片里（描边、投影同磁贴）；地区选择和设置页一样放进分组卡片；底部操作用 `.pressable` + `.hoverHighlight()` 的次要文字按钮。只有依次淡入和扫描线两种动效，不加循环浮动。
-- **没有状态时的详情页**（读取中、离线、读取失败）：同样用 `TypeShell`（`DeviceStatusCard`），插画是该设备关着的样子（`offArt`），读到状态后原地换成正常卡片；不要在页面中央单独放一个图标和一行字。空调、灯、风扇、电视、插座、墙壁开关、油烟机、门锁（door lock）、晾衣架（clothes airer）、摄像机、门铃、加湿器、扫地机、冰箱、洗衣机、热水器、窗帘、空气净化器、取暖器、除湿机、音箱、电饭煲、电热水壶、洗碗机、榨汁机、电磁炉、多功能料理锅、净水器、饮水机、空气检测仪、体重秤、万能遥控器、烤箱（oven）、无线开关、微波炉（microwave）、宠物喂食器（pet feeder）、宠物饮水机（pet water fountain）、吹风机（hair dryer）、空气炸锅（air fryer）、电蒸锅（steamer）、咖啡机（coffee machine）、路由器（router）、人体传感器、烟雾传感器、燃气传感器、闹钟、网关、浴霸和打印机已有专门的 `TypeShell` 页面和插画；未知类型仍用 `DeviceCardView` + `GenericArt`，同样包含 `BigValue`、`Readout` 和磁贴。插画要一眼认出是什么设备：正面的深色圆形部件会被认成摄像头，只有摄像机才用。
+- **没有状态时的详情页**（读取中、离线、读取失败）：同样用 `TypeShell`（`DeviceStatusCard`），插画是该设备关着的样子（`offArt`），读到状态后原地换成正常卡片；不要在页面中央单独放一个图标和一行字。空调、灯、风扇、电视、插座、墙壁开关、油烟机、门锁（door lock）、晾衣架（clothes airer）、摄像机、门铃、加湿器、扫地机、冰箱、洗衣机、热水器、窗帘、空气净化器、取暖器、除湿机、音箱、电饭煲、电热水壶、洗碗机、榨汁机、电磁炉、多功能料理锅、净水器、饮水机、空气检测仪、体重秤、万能遥控器、烤箱（oven）、无线开关、微波炉（microwave）、宠物喂食器（pet feeder）、宠物饮水机（pet water fountain）、吹风机（hair dryer）、空气炸锅（air fryer）、电蒸锅（steamer）、咖啡机（coffee machine）、路由器（router）、投影仪（projector）、智能马桶（smart toilet）、人体传感器、烟雾传感器、燃气传感器、闹钟、网关、浴霸和打印机已有专门的 `TypeShell` 页面和插画；未知类型仍用 `DeviceCardView` + `GenericArt`，同样包含 `BigValue`、`Readout` 和磁贴。插画要一眼认出是什么设备：正面的深色圆形部件会被认成摄像头，只有摄像机才用。
 
 宠物饮水机（pet water fountain）独立归为 `pet-waterer`：`PetWatererDetail` + `PetWatererArt` 使用紧凑可见水箱、较宽底座和前侧低位饮水池及循环出水口；与宠物喂食器的粮仓 / 食盆、厨房饮水机的高机身 / 前出水嘴 / 接水盘分开设计，不借用它们或通用方块（同类不同形）。开启时水流与状态灯点亮，关闭或离线时熄灭；水位、滤芯、模式及控制仅按真实属性显示，不虚构电源、泵或水位控制。小屋只新增专属徽章，不新增固定装置。
 
@@ -102,6 +102,8 @@ MijiaBar 一天会被打开几十次。用得越频繁，动画就越要少、�
 路由器（router，如 `xiaomi.router.r3600`、`xiaomi.router.ax3000`、`xiaomi.router.be7000`、`redmi.router.ax6`）独立归为 `router`，与网关和通用设备分开。`RouterDetail` + `RouterArt` 使用低矮横向机身、后侧天线、前侧状态灯和无线信号弧线；在线且开启时状态灯亮起，离线、关机或空闲时熄灭。详情优先显示状态、连接设备数量或下载速度，只显示真实规格中的电源、Wi-Fi 和其他读写属性，不虚构控制。小屋只用徽章。
 
 投影仪（projector，如 `fengmi.projector.m045j`、`fengmi.projector.l176fcn`、`xiaomi.projector.p1`、`mijia.projector.m055mgn`、`wanbo.projector.t2max`）独立归为 `projector`，与电视、摄像机和通用设备分开。`ProjectorDetail` + `ProjectorArt` 使用紧凑桌面机身、侧面散热孔、偏置前镜头和投影光束；在线且开启时镜头、状态灯和光束带上设备色，待机、关机或离线时镜头变暗、光束消失。详情优先显示真实亮度、音量或状态，只显示规格中真实可写的电源、输入、模式和其他属性，不虚构控制。小屋只用徽章。
+
+智能马桶（smart toilet，如 `xiaomi.toilet.s1`、`tinymu.toiletlid.v1`、`tinymu.toiletlid.v2`、`viomi.toilet.v1`、`horow.toilet.s4`、`zhimi.toilet.sa1`、`babai.toilet.m1`）独立归为 `toilet`，与热水器、浴霸、净水器、饮水机和通用设备分开。`ToiletDetail` + `ToiletArt` 使用陶瓷座体与底座、后侧薄控制台、侧面指示键和贴合的座圈 / 上盖；在线且开机或座圈加热时座圈泛暖光、指示键带设备色，关机、空闲或离线时熄灭。详情只显示规格中真实存在的电源、座圈加热、座圈温度、水温、模式、状态以及冲洗 / 冲水控制，不虚构属性。`.toilet.` / `.toiletlid.` / `smart-toilet` / `smart_toilet` / `smarttoilet` 归入此类。小屋只用徽章。
 
 空气检测仪（air monitor，`airmonitor` / `air-monitor` / `air_monitor` / `.airm.`）与饮水机、网关一样有独立类别：`air-monitor` 使用 `AirMonitorDetail` + `AirMonitorArt`（矮立式桌面矩形机身、正面读数屏和传感器格栅），不借用空气净化器、温度计或通用插画。详情以 PM2.5、CO₂、空气质量指数或温度为主读数；只显示真实规格中的读数和屏幕控制，不给常开设备虚构电源开关。小屋使用专属徽章，不新增固定装置。
 

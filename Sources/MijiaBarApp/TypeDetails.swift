@@ -159,6 +159,7 @@ struct DeviceStatusCard: View {
         case .leak: LeakSensorArt(on: false, wet: nil, tint: tint)
         case .smoke: SmokeArt(on: false, alarm: nil, tint: tint)
         case .gas: GasArt(on: false, alarm: nil, tint: tint)
+        case .vibration: VibrationArt(on: false, active: nil, tint: tint)
         default: ThermoArt(temp: nil, tint: tint)
         }
     case .fridge: FridgeArt(on: false, tint: tint)
@@ -1236,6 +1237,7 @@ struct SensorDetail: View {
         else if dc.p("submersion-state") != nil || d.form == .leak { LeakSensorDetail(dc: dc) }
         else if dc.p("smoke-detection") != nil || d.form == .smoke { SmokeSensorDetail(dc: dc) }
         else if dc.p("gas-leakage") != nil || dc.p("gas-concentration") != nil || d.form == .gas { GasSensorDetail(dc: dc) }
+        else if dc.isVibrationSensor { VibrationSensorDetail(dc: dc) }
         else if dc.p("temperature") == nil { MotionSensorDetail(dc: dc) } else {
         TypeShell(device: d, tint: tint, isOn: d.isOnline, title: d.isOnline ? L("在线", "Online") : L("离线", "Offline"), subtitle: L("传感器", "Sensor")) {
             ThermoArt(temp: t, tint: tint)
@@ -1301,6 +1303,39 @@ struct LeakSensorDetail: View {
         } content: {
             ReadoutRow(items: [("battery.75percent", dc.num(dc.p("battery-level")).map { L("电量 ", "Battery ") + "\(Int($0))%" })], tint: tint)
             SensorHistoryCard(device: d, metric: "leak", title: L("浸水记录", "Leak history"), style: .state(on: L("检测到浸水", "Water detected"), off: L("恢复正常", "Dry again")), tint: .orange)
+        }
+    }
+}
+
+struct VibrationSensorDetail: View {
+    let dc: DC
+
+    private func reading(_ prop: SpecProperty?, unit: String, range: ClosedRange<Double>) -> Double? {
+        guard let value = dc.v(prop) else { return nil }
+        let number: Double?
+        switch value {
+        case .bool: return nil
+        case .string(let text): number = Double(text.trimmingCharacters(in: CharacterSet(charactersIn: unit + " ")))
+        default: number = value.doubleValue
+        }
+        return number.flatMap { range.contains($0) ? $0 : nil }
+    }
+
+    var body: some View {
+        let d = dc.device, active = dc.vibrationActive
+        let tint = d.isOnline && active == true ? Color.orange : d.category.color
+        let detected = L("检测到振动", "Vibration detected")
+        let title = !d.isOnline ? L("离线", "Offline") : active.map { $0 ? detected : L("无振动", "No vibration") } ?? L("在线", "Online")
+        let battery = reading(dc.p("battery-level") ?? dc.p("battery"), unit: "%", range: 0...100)
+        TypeShell(device: d, tint: tint, isOn: d.isOnline, title: title, subtitle: L("动静贴", "Vibration sensor")) {
+            VibrationArt(on: d.isOnline, active: active, tint: tint)
+        } content: {
+            if let angle = dc.p("tilt-angle") {
+                let tilt = reading(angle, unit: "°", range: -360...360)
+                BigValue(value: tilt.map(fmt1), unit: "°", caption: L("倾斜角度", "Tilt angle"), dim: !d.isOnline, number: tilt)
+            }
+            ReadoutRow(items: [("battery.75percent", battery.map { L("电量 ", "Battery ") + fmt1($0) + "%" })], tint: tint)
+            SensorHistoryCard(device: d, metric: "vibration", title: L("振动记录", "Vibration history"), style: .state(on: detected, off: L("恢复正常", "Clear again")), tint: .orange)
         }
     }
 }

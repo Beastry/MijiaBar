@@ -848,7 +848,7 @@ import MijiaCore
             #expect(model.states[device.did]?.spec != nil)
             #expect(ArtGallery.rows.filter { $0.0 == row }.count == 1)
         }
-        #expect(ArtGallery.rows.count == 56)
+        #expect(ArtGallery.rows.count == 57)
         #expect(ArtGallery.size.height == CGFloat(ArtGallery.rows.count * 138))
     }
 
@@ -2171,6 +2171,111 @@ import MijiaCore
         generic.model = "vendor.sensor.demo"
         #expect(generic.form == nil)
         #expect(contains(SensorDetail(dc: DC(device: generic, state: state)).body, type: SmokeSensorDetail.self))
+    }
+
+    @Test func vibrationDemoRoutingAndArt() throws {
+        func find<T>(_ type: T.Type, in value: Any) -> T? {
+            if let match = value as? T { return match }
+            return Mirror(reflecting: value).children.lazy.compactMap { find(type, in: $0.value) }.first
+        }
+        typealias Shell = TypeShell<VibrationArt, TupleView<(BigValue?, ReadoutRow, SensorHistoryCard)>>
+        func shell(_ device: Device, _ state: DeviceState) throws -> Shell {
+            let routed = TypeDetailView(device: device, state: state).body
+            let sensor = try #require(find(SensorDetail.self, in: routed))
+            #expect(find(DeviceCardView.self, in: routed) == nil)
+            let detail = try #require(find(VibrationSensorDetail.self, in: sensor.body))
+            let shell = try #require(detail.body as? Shell)
+            #expect(find(GenericArt.self, in: shell.art()) == nil && find(ThermoArt.self, in: shell.art()) == nil)
+            return shell
+        }
+
+        let model = AppModel(mock: true)
+        var device = try #require(model.devices.first { $0.did == "d59" })
+        var state = try #require(model.states[device.did])
+        #expect(device.model == "lumi.vibration.demo" && device.name == L("动静贴", "Vibration sensor"))
+        #expect(device.homeId == "h2" && device.roomName == L("客厅", "Living room"))
+        #expect(device.form == .vibration && device.icon == "waveform.path")
+        #expect(NSImage(systemSymbolName: device.icon, accessibilityDescription: nil) != nil)
+        #expect(device.category == .sensor && HouseCatalog.deviceClass(category: device.category) == .badge)
+        let context = DC(device: device, state: state)
+        let vibration = try #require(context.p("vibration-state", in: "vibration-sensor"))
+        #expect(vibration.readable && !vibration.writable && vibration.access.contains("notify"))
+        #expect(context.vibrationActive == false && !Recorder.shared.series(device.did, "vibration").samples.isEmpty)
+        state.values["2.2"] = .string("12.5°")
+        state.values["3.1"] = .string("85%")
+        for online in [true, false] {
+            device.isOnline = online
+            for active: Bool? in [true, false, nil] {
+                state.values[vibration.key] = active.map(PropValue.bool) ?? .null
+                let card = try shell(device, state)
+                let art = card.art(), content = card.content().value
+                #expect(card.isOn == online && card.onPower == nil && art.on == online && art.active == active)
+                #expect(art.triggered == (online && active == true))
+                #expect(card.tint == (art.triggered ? Color.orange : Color.mint))
+                #expect(card.title == (!online ? L("离线", "Offline") : active.map { $0 ? L("检测到振动", "Vibration detected") : L("无振动", "No vibration") } ?? L("在线", "Online")))
+                #expect(card.subtitle == L("动静贴", "Vibration sensor"))
+                #expect(content.0?.value == "12.5" && content.0?.unit == "°" && content.0?.dim == !online)
+                #expect(content.1.items.first?.1 == L("电量 ", "Battery ") + "85%")
+                #expect(content.2.metric == "vibration")
+            }
+        }
+        state.values["2.2"] = .bool(true)
+        state.values["3.1"] = .string("NaN")
+        let malformed = try shell(device, state).content().value
+        #expect(malformed.0?.value == nil && malformed.1.items.first?.1 == nil)
+        let idle = offArt(device, tint: .mint)
+        let pad = try #require(find(VibrationArt.self, in: idle))
+        #expect(!pad.on && pad.active == nil && !pad.triggered)
+        #expect(find(GenericArt.self, in: idle) == nil && find(ThermoArt.self, in: idle) == nil)
+        let rows = ArtGallery.rows.filter { $0.0 == "vibration" }
+        #expect(rows.count == 1)
+        let row = try #require(rows.first)
+        #expect(find(VibrationArt.self, in: row.1)?.active == false && find(VibrationArt.self, in: row.2)?.triggered == true)
+
+        device.isOnline = true
+        let missing = DeviceState(values: [:], spec: nil, legacy: false, source: "cloud")
+        for name in ["lumi.vibration.aq1", "LUMI.VIBRATION.AGL01", "aqara.vibration.v1", "xiaomi.sensor_vibration.v1"] {
+            device.model = name
+            #expect(device.form == .vibration && device.icon == "waveform.path")
+            let card = try shell(device, missing)
+            #expect(card.title == L("在线", "Online") && card.art().active == nil)
+            #expect(card.content().value.0 == nil && card.content().value.1.items.first?.1 == nil)
+        }
+        device.model = "vendor.sensor.demo"
+        for name in ["vibration-state", "vibration", "tilt-angle", "drop-state"] {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "sensor", "properties": [
+                ["iid": 1, "type": name], ["iid": 2, "type": "temperature"]]]]])
+            let card = try shell(device, DeviceState(values: ["2.1": .int(1)], spec: spec, legacy: false, source: "cloud"))
+            #expect(card.art().active == (name == "tilt-angle" ? nil : true))
+        }
+    }
+
+    @Test func vibrationStatusAndHistory() {
+        let device = Device(did: "demo", name: "Demo", model: "aqara.vibration.v1")
+        let cases: [(String, PropValue, Bool?)] = [
+            ("vibration-state", .bool(true), true), ("vibration-state", .int(0), false),
+            ("vibration", .string("1"), true), ("vibration", .string("false"), false),
+            ("drop-state", .int(1), true), ("status", .string("Vibrating"), true),
+            ("status", .string("idle"), false), ("status", .string("unknown"), nil),
+            ("status", .int(99), nil), ("vibration-state", .null, nil)
+        ]
+        for (name, value, expected) in cases {
+            let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "vibration-sensor", "properties": [["iid": 1, "type": name]]]]])
+            let state = DeviceState(values: ["2.1": value], spec: spec, legacy: false, source: "cloud")
+            #expect(DC(device: device, state: state).vibrationActive == expected)
+            #expect(Recorder.metrics(device, state).first { $0.name == "vibration" }?.value == expected.map { $0 ? 1.0 : 0.0 })
+        }
+        let spec = DeviceSpec.parse(["services": [["iid": 2, "type": "vibration-sensor", "properties": [
+            ["iid": 1, "type": "status", "value-list": [["value": 1, "description": "Idle"], ["value": 2, "description": "Vibration"]]],
+            ["iid": 2, "type": "drop-state"]]]]])
+        var state = DeviceState(values: ["2.1": .int(1)], spec: spec, legacy: false, source: "cloud")
+        #expect(DC(device: device, state: state).vibrationActive == false)
+        state.values["2.2"] = .bool(true)
+        #expect(DC(device: device, state: state).vibrationActive == true)
+        state.values = ["2.1": .int(2)]
+        #expect(DC(device: device, state: state).vibrationActive == true)
+        state.values = ["2.1": .int(0)]
+        #expect(DC(device: device, state: state).vibrationActive == nil)
     }
 
     @Test func gasDemoRoutingAndProps() throws {

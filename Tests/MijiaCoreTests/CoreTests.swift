@@ -466,6 +466,17 @@ func acSpec() throws -> DeviceSpec {
 }
 
 @Suite struct DeviceTests {
+    @Test func vibrationSensorModels() {
+        for model in ["lumi.vibration.aq1", "lumi.vibration.agl01", "aqara.vibration.v1", "xiaomi.sensor_vibration.v1", "lumi.vibration.demo"] {
+            #expect(DeviceCategory.guess(model) == .sensor)
+            #expect(DeviceCategory.guess(model.uppercased()) == .sensor)
+        }
+        #expect(DeviceCategory.guess("xiaomi.washer.vibration.demo") == .washer)
+        #expect(DeviceCategory.guess("lumi.lock.vibration.demo") == .lock)
+        #expect(DeviceCategory.guess("lumi.gateway.vibration.demo") == .gateway)
+        #expect(DeviceCategory.guess("aqara.unknown.v1") == .other)
+    }
+
     @Test func guessesCategoryFromModel() {
         let cases: [(String, DeviceCategory)] = [
             ("lumi.acpartner.mcn02", .ac), ("xiaomi.aircondition.mt5", .ac), ("chuangmi.plug.m1", .plug), ("cuco.plug.v3", .plug),

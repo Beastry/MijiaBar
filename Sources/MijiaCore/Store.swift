@@ -108,6 +108,7 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
     case coffeeMachine = "coffee-machine"
     case router
     case projector
+    case toilet
     public static func guess(_ model: String) -> DeviceCategory {
         let m = model.lowercased()
         func has(_ s: String...) -> Bool { s.contains { m.contains($0) } }
@@ -154,6 +155,7 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
         if has(".coffee.", "coffee-machine", "coffee_machine", "coffeemachine") { return .coffeeMachine }
         if has(".router.", "wifi-router", "wifi_router", "miwifi") { return .router }
         if has(".projector.", "projector-", "projector_", "fengmi.projector") { return .projector }
+        if has(".toilet.", ".toiletlid.", "smart-toilet", "smart_toilet", "smarttoilet") { return .toilet }
         return .other
     }
 }

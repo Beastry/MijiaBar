@@ -6,11 +6,14 @@ struct ToiletDetail: View {
     let dc: DC
 
     private func first(_ names: String...) -> SpecProperty? {
-        names.lazy.compactMap { name in
-            dc.p(name, in: "toilet") ?? dc.p(name, in: "seat") ?? dc.p(name, in: "wash")
-                ?? dc.p(name, in: "dry") ?? dc.p(name, in: "bidet") ?? dc.p(name, in: "toiletlid")
-                ?? dc.p(name, in: "custom") ?? dc.p(name)
-        }.first
+        let services = ["toilet", "seat", "wash", "dry", "bidet", "toiletlid", "custom"]
+        for name in names {
+            for service in services {
+                if let prop = dc.p(name, in: service) { return prop }
+            }
+            if let prop = dc.p(name) { return prop }
+        }
+        return nil
     }
     var power: SpecProperty? { first("on", "starting") }
     var writablePower: SpecProperty? { power.flatMap { $0.writable && $0.format == "bool" ? $0 : nil } }

@@ -524,18 +524,30 @@ struct HouseCutawaySceneView: View {
     }
 }
 
+/// 小屋动效参数。
+enum HouseMotion {
+    static func curtainAnimation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.smooth }
+}
+
 /// 空调送风：出风口下沿往前下方飘的几股像素点（2 px 格，和底图像素对齐），8 fps；坐标 = 底图像素。
 /// 菜单栏面板 / 窗口关掉时视图不在层级里，TimelineView 自然停。
 struct HouseAirflow: View {
     let a: CGPoint, b: CGPoint
     let dir: Double
     static let streams = 5, perStream = 6
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.periodic(from: .init(timeIntervalSinceReferenceDate: 0), by: 1.0 / 8)) { ctx in
-            Canvas { g, _ in Self.draw(g, a: a, b: b, dir: dir, t: ctx.date.timeIntervalSinceReferenceDate) }
+        if Self.shouldAnimate(reduceMotion: reduceMotion) {
+            TimelineView(.periodic(from: .init(timeIntervalSinceReferenceDate: 0), by: 1.0 / 8)) { ctx in
+                Canvas { g, _ in Self.draw(g, a: a, b: b, dir: dir, t: ctx.date.timeIntervalSinceReferenceDate) }
+            }
+        } else {
+            Canvas { g, _ in Self.draw(g, a: a, b: b, dir: dir, t: 0) }
         }
     }
+
+    static func shouldAnimate(reduceMotion: Bool) -> Bool { !reduceMotion }
 
     /// 纯函数（同一时刻画出来一样），截图和测试都能复现
     static func particles(a: CGPoint, b: CGPoint, dir: Double, t: Double) -> [(CGPoint, Double)] {
@@ -610,6 +622,7 @@ private struct HouseRoomLightLayer: View {
     let lit: NSImage
     let unlit: NSImage
     let artSize: CGSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var phase: HousePhase = .night
     var style: String? = nil
     var onToggle: ((String) -> Void)?
@@ -703,7 +716,7 @@ private struct HouseRoomLightLayer: View {
                     }
                         .frame(width: artSize.width, height: artSize.height, alignment: .topLeading)
                         .mask(HouseMultiPolygon(polygons: module.visible ?? [module.region]).fill(Color.white, style: FillStyle(eoFill: true)))
-                        .animation(.easeInOut(duration: 0.6), value: closed)
+                        .animation(HouseMotion.curtainAnimation(reduceMotion: reduceMotion), value: closed)
                         .allowsHitTesting(false)
                 }
             }
@@ -1366,8 +1379,9 @@ struct HouseApplianceOverlay: View {
     let light: HouseLightSpec
     let on: Bool, busy: Bool, online: Bool
     let phase: HousePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var animated: Bool { on && busy && (light.role == "washer" || light.role == "water-heater") }
+    private var animated: Bool { Self.shouldAnimate(role: light.role, on: on, busy: busy, reduceMotion: reduceMotion) }
 
     var body: some View {
         if animated {
@@ -1377,6 +1391,10 @@ struct HouseApplianceOverlay: View {
         } else {
             Canvas { g, _ in Self.draw(g, light: light, on: on, busy: busy, phase: phase, t: 0) }
         }
+    }
+
+    static func shouldAnimate(role: String, on: Bool, busy: Bool, reduceMotion: Bool) -> Bool {
+        !reduceMotion && on && busy && (role == "washer" || role == "water-heater")
     }
 
     static let screenOff = Color(red: 0.10, green: 0.12, blue: 0.14)

@@ -1641,6 +1641,49 @@ struct LeakSensorArt: View {
     }
 }
 
+/// 动静贴：薄方形贴片，中间压印振动纹，触发时两侧亮起橙色波纹。
+struct VibrationArt: View {
+    let on: Bool, active: Bool?, tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var triggered: Bool { on && active == true }
+
+    var body: some View {
+        let status = triggered ? Color.orange : tint
+        let level: Double = on && active != nil ? 1 : 0
+        let pad = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        ZStack {
+            if triggered && !reduceMotion {
+                ForEach(0..<3, id: \.self) { i in
+                    let diameter = CGFloat(114 + i * 22)
+                    ForEach([-1.0, 1.0], id: \.self) { side in
+                        Circle().trim(from: 0.43, to: 0.57)
+                            .stroke(status.opacity(0.85 - Double(i) * 0.25), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .frame(width: diameter, height: diameter).scaleEffect(x: side, y: 1)
+                    }
+                }
+            }
+            pad.fill(aluminum).overlay(pad.stroke(Theme.stroke, lineWidth: 1))
+                .frame(width: 84, height: 84).offset(y: 3)
+            pad.appliance(status, level * 0.45).frame(width: 84, height: 84).offset(y: -2)
+            HStack(spacing: 3) {
+                ForEach([8.0, 18, 28, 14, 6], id: \.self) { height in
+                    Capsule().fill(aluminum).frame(width: 3, height: height)
+                        .background(Capsule().fill(.white.opacity(0.8)).offset(y: 1))
+                }
+            }
+            .offset(y: -4)
+            Circle().fill(Color(white: 0.6)).frame(width: 5, height: 5)
+                .overlay(Circle().fill(status).opacity(level))
+                .background(Glow(status, level * 0.9, diameter: 5, softness: triggered ? 13 : 4))
+                .offset(y: 25)
+        }
+        .frame(width: 180, height: 136)
+        .background(Ambient(status, level * (triggered ? 0.8 : 0.25), width: 180, height: 124))
+        .animation(reduceMotion ? nil : Motion.smooth, value: active)
+        .accessibilityHidden(true)
+    }
+}
+
 struct GasArt: View {
     let on: Bool, alarm: Bool?, tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

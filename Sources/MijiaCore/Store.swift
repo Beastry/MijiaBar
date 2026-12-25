@@ -156,6 +156,7 @@ public enum DeviceCategory: String, Codable, CaseIterable, Sendable {
         if has(".router.", "wifi-router", "wifi_router", "miwifi") { return .router }
         if has(".projector.", "projector-", "projector_", "fengmi.projector") { return .projector }
         if has(".toilet.", ".toiletlid.", "smart-toilet", "smart_toilet", "smarttoilet") { return .toilet }
+        if has("vibration") { return .sensor }
         return .other
     }
 }

@@ -27,6 +27,31 @@ struct DC {
               Set(status.options?.map(\.value) ?? []) == Set(0...5), let value = num(status) else { return nil }
         return value == 5
     }
+    var isVibrationSensor: Bool {
+        device.form == .vibration || p("vibration-state") != nil || p("vibration") != nil ||
+            p("tilt-angle") != nil || p("drop-state") != nil || p("status", in: "vibration-sensor") != nil
+    }
+    /// 优先按枚举含义识别触发状态，未知值不当作静止，倾角本身也不代表振动。
+    var vibrationActive: Bool? {
+        func active(_ prop: SpecProperty?) -> Bool? {
+            guard let prop, var value = v(prop) else { return nil }
+            if let code = value.doubleValue, let options = prop.options, !options.isEmpty {
+                guard let option = options.first(where: { Double($0.value) == code }) else { return nil }
+                value = .string(option.description)
+            }
+            guard case .string(let raw) = value else { return value.strictBool }
+            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            switch text {
+            case "active", "triggered", "vibration", "vibrating", "tilt", "drop", "dropped", "振动", "震动", "倾斜", "跌落": return true
+            case "idle", "inactive", "normal", "calm", "still", "no vibration", "静止", "正常", "无振动": return false
+            default: return PropValue.string(text).strictBool
+            }
+        }
+        let drop = active(p("drop-state"))
+        if drop == true { return true }
+        let status = p("status", in: "vibration-sensor") ?? (device.form == .vibration ? p("status") : nil)
+        return active(p("vibration-state")) ?? active(p("vibration")) ?? active(status) ?? drop
+    }
     /// 译好的显示文本；没有读数返回 nil
     func text(_ p: SpecProperty?) -> String? {
         guard let p, let x = v(p) else { return nil }

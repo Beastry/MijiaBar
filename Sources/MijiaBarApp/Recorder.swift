@@ -25,8 +25,12 @@ final class Recorder: ObservableObject {
         for (prop, name) in sensorProps {
             if let p = spec.prop(named: prop), let v = s.values[p.key]?.doubleValue { out.append(Metric(name: name, value: v, energy: false)) }
         }
-        if d.category == .sensor, let alarm = DC(device: d, state: s).gasAlarm {
+        let dc = DC(device: d, state: s)
+        if d.category == .sensor, let alarm = dc.gasAlarm {
             out.append(Metric(name: "gas", value: alarm ? 1 : 0, energy: false))
+        }
+        if d.category == .sensor, dc.isVibrationSensor, let active = dc.vibrationActive {
+            out.append(Metric(name: "vibration", value: active ? 1 : 0, energy: false))
         }
         return out
     }

@@ -73,6 +73,7 @@ extension AppModel {
             dev("d56", L("路由器", "Router"), "xiaomi.router.demo", L("客厅", "Living room"), home: "h2"),
             dev("d57", L("投影仪", "Projector"), "fengmi.projector.demo", L("客厅", "Living room"), home: "h2"),
             dev("d58", L("智能马桶", "Smart Toilet"), "xiaomi.toilet.demo", L("浴室", "Bathroom"), home: "h2"),
+            dev("d59", L("动静贴", "Vibration sensor"), "lumi.vibration.demo", L("客厅", "Living room"), home: "h2"),
         ]
         prefs.devices["d1"] = { var p = DevicePrefs(); p.favorite = true; return p }()
         prefs.devices["d2"] = { var p = DevicePrefs(); p.favorite = true; return p }()
@@ -101,6 +102,7 @@ extension AppModel {
         Recorder.shared.seed("d12", "contact", Self.demoToggles()); Recorder.shared.seed("d13", "leak", Self.demoToggles(start: 0))
         Recorder.shared.seed("d38", "smoke", Self.demoToggles(start: 0))
         Recorder.shared.seed("d39", "gas", Self.demoToggles(start: 0))
+        Recorder.shared.seed("d59", "vibration", Self.demoToggles(start: 0))
         Recorder.shared.seed("d26", "illumination", Self.demoWave(320, 120))
         states["d5"] = DeviceState(values: ["2.1": .bool(true), "11.2": .double(36.5)], spec: plug, legacy: false, source: "cloud")
         let wallSwitch = DeviceSpec(type: "", description: "", services: [S(2, "switch", [
@@ -153,6 +155,10 @@ extension AppModel {
             S(2, "gas-sensor", [P(2, 1, "gas-leakage", "bool", ["read", "notify"]),
                               P(2, 2, "gas-concentration", "float", ["read", "notify"], range: [0, 100, 1], unit: "percentage")]), battery])
         states["d39"] = DeviceState(values: ["2.1": .bool(false), "2.2": .double(1), "3.1": .int(96)], spec: gas, legacy: false, source: "cloud")
+        let vibration = DeviceSpec(type: "urn:miot-spec-v2:device:vibration-sensor:0", description: "Vibration sensor", services: [
+            S(2, "vibration-sensor", [P(2, 1, "vibration-state", "bool", ["read", "notify"]),
+                                      P(2, 2, "tilt-angle", "uint8", ["read", "notify"], range: [0, 180, 1], unit: "degree")]), battery])
+        states["d59"] = DeviceState(values: ["2.1": .bool(false), "2.2": .int(0), "3.1": .int(92)], spec: vibration, legacy: false, source: "cloud")
         let gateway = DeviceSpec(type: "urn:miot-spec-v2:device:gateway:0", description: "Gateway", services: [
             S(2, "light", [P(2, 1, "on", "bool"), P(2, 2, "brightness", "uint8", range: [1, 100, 1], unit: "percentage")])])
         states["d40"] = DeviceState(values: ["2.1": .bool(true), "2.2": .int(80)], spec: gateway, legacy: false, source: "cloud")
@@ -452,6 +458,7 @@ struct ArtGallery: View {
             ("leak", AnyView(LeakSensorArt(on: true, wet: true, tint: .mint)), AnyView(LeakSensorArt(on: false, wet: nil, tint: .mint))),
             ("smoke", AnyView(SmokeArt(on: true, alarm: false, tint: .mint)), AnyView(SmokeArt(on: true, alarm: true, tint: .mint))),
             ("gas", AnyView(GasArt(on: true, alarm: false, tint: .mint)), AnyView(GasArt(on: true, alarm: true, tint: .mint))),
+            ("vibration", AnyView(VibrationArt(on: true, active: false, tint: .mint)), AnyView(VibrationArt(on: true, active: true, tint: .mint))),
             ("doorbell", AnyView(DoorbellArt(on: true, tint: .purple)), AnyView(DoorbellArt(on: false, tint: .purple))),
             ("air-purifier", AnyView(AirPurifierArt(on: true, level: 0.6, tint: .cyan)), AnyView(AirPurifierArt(on: false, level: 0.6, tint: .cyan))),
             ("generic", AnyView(GenericArt(on: true, tint: .indigo)), AnyView(GenericArt(on: false, tint: .indigo))),
@@ -649,6 +656,9 @@ enum Snapshot {
             m.page = .detail("d39"); render(root, f("gas"))
             m.states["d39"]?.values["2.1"] = .bool(true); render(root, f("gas-alarm"))
             m.states["d39"]?.values["2.1"] = .bool(false)
+            m.page = .detail("d59"); render(root, f("vibration"))
+            m.states["d59"]?.values["2.1"] = .bool(true); render(root, f("vibration-active"))
+            m.states["d59"]?.values["2.1"] = .bool(false)
             m.page = .detail("d40"); render(root, f("gateway"))
             m.states["d40"]?.values["2.1"] = .bool(false); render(root, f("gateway-idle"))
             m.states["d40"]?.values["2.1"] = .bool(true)

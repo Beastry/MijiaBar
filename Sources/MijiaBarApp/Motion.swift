@@ -57,10 +57,15 @@ extension AnyTransition {
 /// 按下时轻微缩小（0.95–0.98），立即响应
 struct PressableStyle: ButtonStyle {
     var scale: CGFloat = 0.97
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func pressScale(isPressed: Bool, scale: CGFloat, reduceMotion: Bool) -> CGFloat { isPressed && !reduceMotion ? scale : 1 }
+    static func pressAnimation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.press }
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(Motion.press, value: configuration.isPressed)
+            .scaleEffect(Self.pressScale(isPressed: configuration.isPressed, scale: scale, reduceMotion: reduceMotion))
+            .animation(Self.pressAnimation(reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
@@ -81,11 +86,20 @@ struct HoverHighlight: ViewModifier {
 /// 首次出现时依次淡入（只用于登录这类低频页面）
 struct StaggerIn: ViewModifier {
     let index: Int
+    let enabled: Bool
     @State private var shown: Bool
-    init(index: Int, enabled: Bool) { self.index = index; _shown = State(initialValue: !enabled || Motion.reduced) }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(index: Int, enabled: Bool) { self.index = index; self.enabled = enabled; _shown = State(initialValue: !enabled) }
+
+    static func shouldAnimate(enabled: Bool, reduceMotion: Bool) -> Bool { enabled && !reduceMotion }
+    static func yOffset(shown: Bool, reduceMotion: Bool) -> CGFloat { shown || reduceMotion ? 0 : 8 }
+
     func body(content: Content) -> some View {
-        content.opacity(shown ? 1 : 0).offset(y: shown ? 0 : 8)
-            .onAppear { if !shown { withAnimation(Motion.stagger(index)) { shown = true } } }
+        let shouldAnimate = Self.shouldAnimate(enabled: enabled, reduceMotion: reduceMotion)
+        let isShown = shouldAnimate ? shown : true
+        content.opacity(isShown ? 1 : 0).offset(y: Self.yOffset(shown: isShown, reduceMotion: reduceMotion))
+            .onAppear { if shouldAnimate && !shown { withAnimation(Motion.stagger(index)) { shown = true } } }
     }
 }
 
@@ -94,14 +108,22 @@ struct Ripple: ViewModifier {
     let trigger: Bool
     let color: Color
     struct Frame { var scale: CGFloat = 1; var opacity: Double = 0 }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func shouldShow(reduceMotion: Bool) -> Bool { !reduceMotion }
+
     func body(content: Content) -> some View {
-        content.background {
-            Circle().stroke(color, lineWidth: 1.5)
-                .keyframeAnimator(initialValue: Frame(), trigger: trigger) { v, f in v.scaleEffect(f.scale).opacity(f.opacity) } keyframes: { _ in
-                    KeyframeTrack(\.scale) { LinearKeyframe(1, duration: 0.01); CubicKeyframe(1.6, duration: 0.45) }
-                    KeyframeTrack(\.opacity) { LinearKeyframe(Motion.reduced ? 0 : 0.6, duration: 0.01); CubicKeyframe(0, duration: 0.45) }
-                }
-                .allowsHitTesting(false)
+        if Self.shouldShow(reduceMotion: reduceMotion) {
+            content.background {
+                Circle().stroke(color, lineWidth: 1.5)
+                    .keyframeAnimator(initialValue: Frame(), trigger: trigger) { v, f in v.scaleEffect(f.scale).opacity(f.opacity) } keyframes: { _ in
+                        KeyframeTrack(\.scale) { LinearKeyframe(1, duration: 0.01); CubicKeyframe(1.6, duration: 0.45) }
+                        KeyframeTrack(\.opacity) { LinearKeyframe(0.6, duration: 0.01); CubicKeyframe(0, duration: 0.45) }
+                    }
+                    .allowsHitTesting(false)
+            }
+        } else {
+            content
         }
     }
 }
@@ -109,12 +131,17 @@ struct Ripple: ViewModifier {
 /// 持续旋转（刷新中）。转得快一点，加载显得更快
 struct Spin: ViewModifier {
     let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func shouldSpin(active: Bool, reduceMotion: Bool) -> Bool { active && !reduceMotion }
+
     func body(content: Content) -> some View {
+        let spinning = Self.shouldSpin(active: active, reduceMotion: reduceMotion)
         if #available(macOS 15, *) {
-            content.symbolEffect(.rotate, options: .speed(1.8), isActive: active)
+            content.symbolEffect(.rotate, options: .speed(1.8), isActive: spinning)
         } else {
-            TimelineView(.animation(paused: !active)) { tl in
-                content.rotationEffect(.degrees(active ? (tl.date.timeIntervalSinceReferenceDate * 540).truncatingRemainder(dividingBy: 360) : 0))
+            TimelineView(.animation(paused: !spinning)) { tl in
+                content.rotationEffect(.degrees(spinning ? (tl.date.timeIntervalSinceReferenceDate * 540).truncatingRemainder(dividingBy: 360) : 0))
             }
         }
     }

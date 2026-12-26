@@ -167,6 +167,7 @@ struct DeviceSearchField: View {
             if !text.isEmpty {
                 Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.pressable(0.9)).foregroundStyle(.secondary)
+                    .help(L("清除搜索", "Clear search")).accessibilityLabel(L("清除搜索", "Clear search"))
                     .commonKeyboardChrome(Circle()) { text = "" }
                     .transition(.pop(0.9))
             }

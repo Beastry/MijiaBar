@@ -431,16 +431,38 @@ enum LiveChrome {
 struct LiveBadge: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
+
+    static func shouldPulse(reduceMotion: Bool) -> Bool { !reduceMotion }
+    static func pulseAnimation(reduceMotion: Bool) -> Animation? { shouldPulse(reduceMotion: reduceMotion) ? Motion.breathe : nil }
+    static func haloScale(pulsing: Bool, reduceMotion: Bool) -> CGFloat { shouldPulse(reduceMotion: reduceMotion) && pulsing ? 2.2 : 1 }
+    static func haloOpacity(pulsing: Bool, reduceMotion: Bool) -> Double { shouldPulse(reduceMotion: reduceMotion) ? (pulsing ? 0 : 0.6) : 0 }
+
     var body: some View {
         HStack(spacing: 4) {
             Circle().fill(.red).frame(width: 6, height: 6)
-                .background(Circle().fill(.red).scaleEffect(pulse ? 2.2 : 1).opacity(pulse ? 0 : 0.6))
+                .background {
+                    if Self.shouldPulse(reduceMotion: reduceMotion) {
+                        Circle().fill(.red)
+                            .scaleEffect(Self.haloScale(pulsing: pulse, reduceMotion: reduceMotion))
+                            .opacity(Self.haloOpacity(pulsing: pulse, reduceMotion: reduceMotion))
+                    }
+                }
             Text(L("直播", "LIVE")).font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
         }
         .padding(.horizontal, 8).frame(height: LiveChrome.size)
         .background(Capsule().fill(LiveChrome.scrim))
         .accessibilityElement(children: .ignore).accessibilityLabel(L("直播", "LIVE"))
-        .onAppear { if !reduceMotion { withAnimation(Motion.breathe) { pulse = true } } }
+        .onAppear { syncPulse(reduceMotion: reduceMotion) }
+        .onChange(of: reduceMotion) { _, value in syncPulse(reduceMotion: value) }
+        .onDisappear { withoutAnimation { pulse = false } }
+    }
+
+    private func syncPulse(reduceMotion: Bool) {
+        if reduceMotion {
+            withoutAnimation { pulse = false }
+        } else {
+            withAnimation(Motion.breathe) { pulse = true }
+        }
     }
 }
 

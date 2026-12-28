@@ -180,11 +180,18 @@ struct VolumeControl: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.lg).fill(Theme.tile))
     }
+    nonisolated static func steppedValue(from value: Double, delta: Double, in range: ClosedRange<Double>) -> Double {
+        min(range.upperBound, max(range.lowerBound, value + delta))
+    }
+    nonisolated static func stepLabel(for delta: Double) -> String {
+        delta < 0 ? L("降低音量", "Decrease volume") : L("提高音量", "Increase volume")
+    }
     func stepButton(_ icon: String, _ d: Double) -> some View {
-        Button { if let v = value { onSet(min(range.upperBound, max(range.lowerBound, v + d))) } } label: {
+        let label = Self.stepLabel(for: d)
+        return Button { if let v = value { onSet(Self.steppedValue(from: v, delta: d, in: range)) } } label: {
             Image(systemName: icon).font(.system(size: Theme.TypeSize.callout, weight: .semibold)).frame(width: 30, height: 30)
                 .background(Circle().fill(Theme.tile))
-        }.buttonStyle(.pressable(0.92)).hoverHighlight().disabled(!enabled || value == nil)
+        }.buttonStyle(.pressable(0.92)).hoverHighlight().accessibilityLabel(label).help(label).disabled(!enabled || value == nil)
     }
 }
 

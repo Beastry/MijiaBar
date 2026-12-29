@@ -270,9 +270,11 @@ struct DeviceListView: View {
             }
             .menuStyle(.borderlessButton).menuIndicator(m.homes.count > 1 ? .visible : .hidden).fixedSize().disabled(m.homes.count < 2)
             Spacer()
-            IconButton(icon: "arrow.up.arrow.down", help: L("调整顺序", "Reorder"), tint: m.editingOrder ? Theme.cool : nil) { m.editingOrder.toggle() }
+            IconButton(icon: "arrow.up.arrow.down", help: L("调整顺序", "Reorder"), tint: m.editingOrder ? Theme.cool : nil,
+                       a11yValue: IconButton.toggleAccessibilityValue(m.editingOrder)) { m.editingOrder.toggle() }
             IconButton(icon: "arrow.clockwise", help: L("刷新", "Refresh"), spinning: m.refreshing) { Task { await m.refresh() } }
-            IconButton(icon: m.showHidden ? "eye" : "eye.slash", help: L("显示已隐藏设备", "Show hidden")) { m.toggleShowHidden() }
+            IconButton(icon: m.showHidden ? "eye" : "eye.slash", help: L("显示已隐藏设备", "Show hidden"),
+                       a11yValue: IconButton.toggleAccessibilityValue(m.showHidden)) { m.toggleShowHidden() }
             IconButton(icon: "gearshape", help: L("设置", "Settings")) { m.openSettings() }
         }
     }
@@ -337,10 +339,20 @@ struct IconButton: View {
     let icon: String; let help: String
     var spinning = false
     var tint: Color? = nil
+    var a11yValue: String? = nil
     let action: () -> Void
     @State private var hover = false
+
+    nonisolated static func toggleAccessibilityValue(_ active: Bool) -> String {
+        active ? L("已开启", "On") : L("已关闭", "Off")
+    }
+
+    nonisolated static func favoriteAccessibilityValue(_ favorited: Bool) -> String {
+        favorited ? L("已收藏", "Favorited") : L("未收藏", "Not favorited")
+    }
+
     var body: some View {
-        Button(action: action) {
+        let button = Button(action: action) {
             Image(systemName: icon).font(.system(size: Theme.TypeSize.body, weight: .medium))
                 .foregroundStyle(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
                 .contentTransition(.symbolEffect(.replace))
@@ -349,6 +361,7 @@ struct IconButton: View {
                 .background(RoundedRectangle(cornerRadius: Theme.Radius.xs).fill(hover ? Theme.hover : .clear))
                 .animation(Motion.snappy, value: icon)
         }.buttonStyle(.pressable(0.95)).help(help).accessibilityLabel(help).onHover { h in withAnimation(Motion.snappy) { hover = h } }
+        if let a11yValue { button.accessibilityValue(a11yValue) } else { button }
     }
 }
 
@@ -568,7 +581,8 @@ struct DetailView: View {
                 }
                 Spacer()
                 if m.busy.contains(device.did) { ProgressView().controlSize(.small).transition(.opacity) }
-                IconButton(icon: m.isFavorite(device) ? "star.fill" : "star", help: L("收藏", "Favorite"), tint: m.isFavorite(device) ? .yellow : nil) {
+                IconButton(icon: m.isFavorite(device) ? "star.fill" : "star", help: L("收藏", "Favorite"), tint: m.isFavorite(device) ? .yellow : nil,
+                           a11yValue: IconButton.favoriteAccessibilityValue(m.isFavorite(device))) {
                     m.toggleFavorite(device)
                 }
                 Menu { DeviceMenu(device: device) } label: { Image(systemName: "ellipsis").foregroundStyle(.secondary).frame(width: 26, height: 26) }

@@ -75,7 +75,7 @@ struct PropRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(label).font(.system(size: 12)).lineLimit(1)
+            Text(label).font(.system(size: 12)).lineLimit(1).accessibilityHidden(hasWritableControl)
             Spacer(minLength: 6)
             control
         }
@@ -86,11 +86,11 @@ struct PropRow: View {
     @ViewBuilder var control: some View {
         if prop.writable && prop.format == "bool" {
             Toggle("", isOn: Binding(get: { value?.boolValue ?? false }, set: { m.write(device, prop.key, .bool($0)) }))
-                .toggleStyle(.switch).controlSize(.mini).labelsHidden()
+                .toggleStyle(.switch).controlSize(.mini).labelsHidden().accessibilityLabel(label)
         } else if prop.writable, let ops = prop.options, !ops.isEmpty {
             Picker("", selection: Binding(get: { Int(value?.doubleValue ?? -1) }, set: { m.write(device, prop.key, .int($0)) })) {
                 ForEach(ops, id: \.value) { Text(trValue($0.description)).tag($0.value) }
-            }.labelsHidden().pickerStyle(.menu).fixedSize()
+            }.labelsHidden().pickerStyle(.menu).fixedSize().accessibilityLabel(label)
         } else if prop.writable, let r = prop.range, r.count >= 2, prop.isNumber {
             let step = r.count > 2 && r[2] > 0 ? r[2] : 1
             // 不传 step：系统会给每一档画刻度（1…100 就成了一条虚线），在 setter 里自己吸附
@@ -98,12 +98,19 @@ struct PropRow: View {
                    in: r[0]...max(r[1], r[0] + step),
                    onEditingChanged: { editing in
                        if !editing, let v = local { m.write(device, prop.key, PropValue.double(v).coerced(to: prop.format)); local = nil }
-                   }).frame(width: 130).controlSize(.small)
+                   }).frame(width: 130).controlSize(.small).accessibilityLabel(label)
             Text(PropValue.double(local ?? value?.doubleValue ?? r[0]).description + unit).font(.system(size: 11)).monospacedDigit().frame(width: 52, alignment: .trailing)
                 .contentTransition(.numericText(value: local ?? value?.doubleValue ?? r[0]))
         } else {
             Text(display).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary).lineLimit(1).contentTransition(.numericText())
         }
+    }
+
+    var hasWritableControl: Bool {
+        if prop.writable && prop.format == "bool" { return true }
+        if prop.writable, let ops = prop.options, !ops.isEmpty { return true }
+        if prop.writable, let r = prop.range, r.count >= 2, prop.isNumber { return true }
+        return false
     }
 
     var display: String {

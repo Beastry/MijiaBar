@@ -34,7 +34,7 @@ struct SensorHistoryCard: View {
                 Spacer()
                 if case .line = style {
                     Picker("", selection: $week) { Text(L("24 小时", "24 h")).tag(false); Text(L("7 天", "7 days")).tag(true) }
-                        .pickerStyle(.segmented).labelsHidden().fixedSize().controlSize(.small)
+                        .pickerStyle(.segmented).labelsHidden().accessibilityLabel(title).fixedSize().controlSize(.small)
                 }
             }
             switch style {

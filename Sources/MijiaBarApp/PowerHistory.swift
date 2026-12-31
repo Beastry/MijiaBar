@@ -24,7 +24,7 @@ struct PowerHistoryCard: View {
                 Spacer()
                 Picker("", selection: $monthly) {
                     Text(L("按天", "Daily")).tag(false); Text(L("按月", "Monthly")).tag(true)
-                }.pickerStyle(.segmented).labelsHidden().fixedSize().controlSize(.small)
+                }.pickerStyle(.segmented).labelsHidden().accessibilityLabel(L("用电统计", "Energy")).fixedSize().controlSize(.small)
             }
             HStack(spacing: 14) {
                 stat(L("今天", "Today"), today)
@@ -83,10 +83,10 @@ struct HistorySettingsSection: View {
         SettingsGroup(title: L("历史记录", "History")) {
             SwitchRow(title: L("在本机记录功率等读数", "Record readings on this Mac"), isOn: $enabled)
             HStack {
-                Text(L("记录间隔", "Interval")); Spacer()
+                Text(L("记录间隔", "Interval")).accessibilityHidden(true); Spacer()
                 Picker("", selection: $interval) {
                     ForEach([5, 10, 15, 30], id: \.self) { Text(LF("%@ 分钟", "%@ min", "\($0)")).tag($0) }
-                }.labelsHidden().fixedSize().disabled(!enabled)
+                }.labelsHidden().accessibilityLabel(L("记录间隔", "Interval")).fixedSize().disabled(!enabled)
             }
             Text(L("只保存在本机（~/Library/Application Support/MijiaBar/history），原始读数保留 31 天、每日汇总保留 400 天。间隔越短，用电估算越准，但请求更多。",
                    "Stored only on this Mac (~/Library/Application Support/MijiaBar/history): raw readings for 31 days, daily totals for 400 days. Shorter intervals give better estimates but make more requests."))

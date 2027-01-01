@@ -1157,7 +1157,7 @@ struct HousePilotHost: View {
                             Text(L("房间布局", "Room layout")).tag(HouseEditTab.arrange)
                             Text(L("风格与装饰", "Style & decor")).tag(HouseEditTab.style)
                             Text(L("宠物", "Pets")).tag(HouseEditTab.pets)
-                        }.pickerStyle(.segmented).frame(width: 460)
+                        }.labelsHidden().accessibilityLabel(L("编辑", "Edit")).pickerStyle(.segmented).frame(width: 460)
                         Spacer()
                         editButtons
                     }

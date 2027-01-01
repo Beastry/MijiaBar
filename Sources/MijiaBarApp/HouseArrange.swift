@@ -45,7 +45,7 @@ struct HouseArrangeView: View {
                     Picker("", selection: $phase) {
                         Text(L("白天", "Day")).tag(HousePhase.day)
                         Text(L("夜间", "Night")).tag(HousePhase.night)
-                    }.pickerStyle(.segmented).frame(width: 140)
+                    }.labelsHidden().accessibilityLabel(L("预览", "Preview")).pickerStyle(.segmented).frame(width: 140)
                     if previewMs > 0 {
                         Text(String(format: "%.1f ms", previewMs)).font(.system(size: 10, design: .monospaced)).foregroundStyle(.tertiary)
                     }

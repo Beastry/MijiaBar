@@ -309,6 +309,12 @@ struct GradientSlider: View {
     @State private var dragFraction: Double?
     @State private var hovering = false
     @State private var lastStep: Double?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func trackScaleY(active: Bool, reduceMotion: Bool) -> CGFloat { reduceMotion ? 1 : (active ? 1.25 : 1) }
+    static func knobScale(dragging: Bool, reduceMotion: Bool) -> CGFloat { reduceMotion ? 1 : (dragging ? 1.08 : 1) }
+    static func valueAnimation(dragging: Bool, reduceMotion: Bool) -> Animation? { dragging || reduceMotion ? nil : Motion.snappy }
+    static func stateAnimation(_ animation: Animation, reduceMotion: Bool) -> Animation? { reduceMotion ? nil : animation }
 
     func snap(_ f: Double) -> Double {
         let v = range.lowerBound + max(0, min(1, f)) * (range.upperBound - range.lowerBound)
@@ -322,16 +328,16 @@ struct GradientSlider: View {
                 let f = dragFraction ?? max(0, min(1, (value - range.lowerBound) / max(range.upperBound - range.lowerBound, 1)))
                 ZStack(alignment: .leading) {
                     Capsule().fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)).frame(height: 8).opacity(enabled ? 1 : 0.3)
-                        .scaleEffect(x: 1, y: dragging || hovering ? 1.25 : 1)
+                        .scaleEffect(x: 1, y: Self.trackScaleY(active: dragging || hovering, reduceMotion: reduceMotion))
                     Circle().fill(Color.white).overlay(Circle().stroke(Color.black.opacity(0.12)))
                         .frame(width: knob, height: knob).shadow(color: .black.opacity(dragging ? 0.4 : 0.3), radius: dragging ? 6 : 4, y: 1)
-                        .scaleEffect(dragging ? 1.08 : 1)
+                        .scaleEffect(Self.knobScale(dragging: dragging, reduceMotion: reduceMotion))
                         .offset(x: CGFloat(f) * (w - knob))
                 }
                 .frame(height: knob)
-                .animation(dragging ? nil : Motion.snappy, value: f)
-                .animation(Motion.press, value: dragging)
-                .animation(Motion.snappy, value: hovering)
+                .animation(Self.valueAnimation(dragging: dragging, reduceMotion: reduceMotion), value: f)
+                .animation(Self.stateAnimation(Motion.press, reduceMotion: reduceMotion), value: dragging)
+                .animation(Self.stateAnimation(Motion.snappy, reduceMotion: reduceMotion), value: hovering)
                 .contentShape(Rectangle())
                 .onHover { hovering = $0 && enabled }
                 .gesture(DragGesture(minimumDistance: 0)

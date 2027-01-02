@@ -270,6 +270,14 @@ struct TempSlider: View {
     @State private var dragFraction: Double?
     @State private var hovering = false
     @State private var lastStep: Double?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func trackScaleY(active: Bool, reduceMotion: Bool) -> CGFloat { reduceMotion ? 1 : (active ? 1.25 : 1) }
+    static func knobScale(dragging: Bool, reduceMotion: Bool) -> CGFloat { reduceMotion ? 1 : (dragging ? 1.08 : 1) }
+    static func dotScale(active: Bool, reduceMotion: Bool) -> CGFloat { reduceMotion ? 1 : (active ? 1 : 0.6) }
+    static func haloScale(dragging: Bool, reduceMotion: Bool) -> CGFloat { reduceMotion ? 1 : (dragging ? 1 : 0.8) }
+    static func valueAnimation(dragging: Bool, reduceMotion: Bool) -> Animation? { dragging || reduceMotion ? nil : Motion.snappy }
+    static func stateAnimation(_ animation: Animation, reduceMotion: Bool) -> Animation? { reduceMotion ? nil : animation }
 
     func snap(_ f: Double) -> Double {
         let v = range.lowerBound + max(0, min(1, f)) * (range.upperBound - range.lowerBound)
@@ -291,25 +299,25 @@ struct TempSlider: View {
                             .saturation(on ? 1 : 0).opacity(!enabled ? 0.3 : on ? 1 : 0.45)
                     }
                     .frame(height: 8)
-                    .scaleEffect(x: 1, y: dragging || hovering ? 1.25 : 1)
+                    .scaleEffect(x: 1, y: Self.trackScaleY(active: dragging || hovering, reduceMotion: reduceMotion))
                     ZStack {
                         Circle().fill(Color.white).overlay(Circle().stroke(Color.black.opacity(0.12))).shadow(color: .black.opacity(dragging ? 0.4 : 0.3), radius: dragging ? 6 : 4, y: 1)
                         Circle().fill(on ? Theme.warm(f) : Color.secondary).frame(width: 9, height: 9)
-                            .scaleEffect(dragging || hovering ? 1 : 0.6).opacity(dragging || hovering ? 1 : 0)
+                            .scaleEffect(Self.dotScale(active: dragging || hovering, reduceMotion: reduceMotion)).opacity(dragging || hovering ? 1 : 0)
                     }
                     .frame(width: knob, height: knob)
                     .background {
                         Circle().fill(RadialGradient(colors: [Theme.warm(f).opacity(0.7), Theme.warm(f).opacity(0)], center: .center, startRadius: 8, endRadius: 22))
-                            .frame(width: 44, height: 44).scaleEffect(dragging ? 1 : 0.8).opacity(dragging ? 1 : 0)
+                            .frame(width: 44, height: 44).scaleEffect(Self.haloScale(dragging: dragging, reduceMotion: reduceMotion)).opacity(dragging ? 1 : 0)
                     }
-                    .scaleEffect(dragging ? 1.08 : 1)
+                    .scaleEffect(Self.knobScale(dragging: dragging, reduceMotion: reduceMotion))
                     .offset(x: x)
                 }
                 .frame(height: knob)
-                .animation(dragging ? nil : Motion.snappy, value: f)
-                .animation(Motion.press, value: dragging)
-                .animation(Motion.snappy, value: hovering)
-                .animation(Motion.smooth, value: on)
+                .animation(Self.valueAnimation(dragging: dragging, reduceMotion: reduceMotion), value: f)
+                .animation(Self.stateAnimation(Motion.press, reduceMotion: reduceMotion), value: dragging)
+                .animation(Self.stateAnimation(Motion.snappy, reduceMotion: reduceMotion), value: hovering)
+                .animation(Self.stateAnimation(Motion.smooth, reduceMotion: reduceMotion), value: on)
                 .contentShape(Rectangle())
                 .onHover { hovering = $0 && enabled }
                 .gesture(DragGesture(minimumDistance: 0)
